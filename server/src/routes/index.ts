@@ -19,6 +19,9 @@ import { UpdateAppointmentStatusController } from "../controllers/Appointments/U
 import { ForgotPasswordController } from "../controllers/PasswordReset/ForgotPasswordController.js";
 import { ResetPasswordController } from "../controllers/PasswordReset/ResetPasswordController.js";
 import { CreateTimeOffController } from "../controllers/TimeOff/TimeOffController.js";
+import { CheckNumberPhoneController } from "../controllers/Login/CheckNumberPhoneController.js";
+
+import { request } from "node:http";
 
 export async function routes(fastify: FastifyInstance) {
 
@@ -32,6 +35,15 @@ export async function routes(fastify: FastifyInstance) {
       return createUserController.handle(request, reply);
     }
   );
+
+  // Antes de fazer login, check o telefone
+  fastify.post(
+    "/login/check-number",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const checkNumberPhone = new CheckNumberPhoneController();
+      return checkNumberPhone.handle(request, reply);
+    }
+  )
 
   // Fazer login
   fastify.post(
