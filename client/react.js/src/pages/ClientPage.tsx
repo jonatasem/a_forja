@@ -67,7 +67,7 @@ export function ClientPage() {
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
       
-      {/* HEADER / NAVBAR FIXA REFEITA */}
+      {/* HEADER / NAVBAR FIXA */}
       <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled 
           ? "bg-[#0c0c0e]/90 backdrop-blur-md border-b border-amber-500/20 shadow-2xl shadow-black/80" 
@@ -75,7 +75,6 @@ export function ClientPage() {
       }`}>
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
              
-          {/* Logo Ajustada */}
           <a href="#home" className="flex items-center gap-3 group">
             <img 
               src={logoImg} 
@@ -94,7 +93,7 @@ export function ClientPage() {
             <a href="#contato" className="hover:text-amber-400 transition-colors">Contato</a>
           </nav>
 
-          {/* BOTÕES E PERFIL HEADER (DESKTOP) */}
+          {/*PERFIL HEADER (DESKTOP) */}
           <div className="hidden lg:flex items-center gap-4 ">
             <button
               onClick={handleOpenAppointment}
