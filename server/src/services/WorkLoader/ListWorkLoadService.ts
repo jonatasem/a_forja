@@ -83,8 +83,8 @@ export class ListWorkLoadService {
     const breakStartMinutes = workingHour.breakStart ? timeToMinutes(workingHour.breakStart) : null;
     const breakEndMinutes = workingHour.breakEnd ? timeToMinutes(workingHour.breakEnd) : null;
 
-    const startOfDay = new Date(year, month - 1, day, 0, 0, 0, 0);
-    const endOfDay = new Date(year, month - 1, day, 23, 59, 59, 999);
+    const startOfDay = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+    const endOfDay = new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999));
 
     // 4. Busca agendamentos ativos marcados para este dia
     const existingAppointments = await prisma.appointment.findMany({
@@ -113,7 +113,10 @@ export class ListWorkLoadService {
     // Mapeia os agendamentos existentes para intervalos ocupados em minutos
     existingAppointments.forEach((app) => {
       const appDate = new Date(app.date);
-      const start = appDate.getHours() * 60 + appDate.getMinutes();
+      
+      // Usa getUTCHours e getUTCMinutes para respeitar exatamente o horário salvo em UTC no banco
+      const start = appDate.getUTCHours() * 60 + appDate.getUTCMinutes();
+      
       const appTotalDuration = app.services.reduce((acc, s) => acc + s.duration, 0);
       const end = start + appTotalDuration;
       occupiedIntervals.push({ start, end });
