@@ -1,7 +1,9 @@
+'use client';
+
 import { useState, useMemo, useEffect } from "react";
 import { useBarber } from "../hooks/useBarber";
 import { useServices } from "../hooks/useServices";
-import { useWorkLoad } from "../hooks/useWorkLoad";
+import { useWorkLoad } from "@/hooks/useWorkLoad";
 import { useAppointments } from "../hooks/useAppointment";
 import type { ServiceItem, UserSummary } from "../services/appointmentService";
 
@@ -62,10 +64,10 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
   const { createAppointment, loading, error, success, resetState } = useAppointments();
 
   useEffect(() => {
-    if (date && selectedServiceIds.length > 0) {
+    if (date && selectedServiceIds.length > 0 && FIXED_BARBER_ID) {
       handleSearch(date);
     }
-  }, [selectedServiceIds, date, handleSearch]);
+  }, [selectedServiceIds, date, FIXED_BARBER_ID, handleSearch]);
 
   if (!isOpen) return null;
 
@@ -98,7 +100,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
     if (!FIXED_BARBER_ID || selectedServiceIds.length === 0 || !date || !selectedTime) {
       return;
     }
-
+    
     const fullDateTime = `${date}T${selectedTime}:00`;
 
     const isSuccess = await createAppointment({
@@ -107,8 +109,17 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
       date: fullDateTime,
     });
 
-    if (isSuccess && onSuccess) {
-      onSuccess();
+    if (isSuccess) {
+      setSelectedTime("");
+      await handleSearch(date);
+
+      if (onSuccess) {
+        onSuccess();
+      }
+    } else {
+      // ADIÇÃO IMPORTANTE: Se der erro (ex: horário já ocupado), limpa a seleção do horário e atualiza a lista da tela
+      setSelectedTime("");
+      await handleSearch(date);
     }
   }
 

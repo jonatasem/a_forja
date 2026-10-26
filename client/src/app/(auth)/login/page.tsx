@@ -5,21 +5,20 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function LoginPage() {
   const { checkNumberPhone, signIn } = useAuth();
   const router = useRouter();
 
-  // Estados locais do formulário de login
-  const [step, setStep] = useState<1 | 2>(1); // 1: Telefone | 2: Senha
+  const [step, setStep] = useState<1 | 2>(1);
   const [numberPhone, setNumberPhone] = useState("");
   const [password, setPassword] = useState("");
   const [collaboratorName, setCollaboratorName] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Manipulador da Etapa 1: Validação do número
-  const handleCheckNumberPhone = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleCheckNumberPhone = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!numberPhone.trim()) return;
 
@@ -28,7 +27,6 @@ export default function LoginPage() {
 
     try {
       const data = await checkNumberPhone(numberPhone.trim());
-      console.log(data);
       setCollaboratorName(data.name);
       setStep(2);
     } catch (err: unknown) {
@@ -38,8 +36,7 @@ export default function LoginPage() {
     }
   };
 
-  // Manipulador da Etapa 2: Autenticação por Senha
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!password.trim()) return;
 
@@ -47,8 +44,17 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await signIn(numberPhone.trim(), password);
-      router.push("/dashboard");
+      const loggedUser = await signIn(numberPhone.trim(), password);
+      
+      // Normaliza para maiúsculas para garantir que "admin", "Admin", "barber" funcionem
+      const userRole = loggedUser?.role?.toUpperCase();
+
+      if (userRole === "BARBER" || userRole === "ADMIN") {
+        router.push("/admin");
+      } else {
+        router.push("/client");
+      }
+      
     } catch (err: unknown) {
       setError(getErrorMessage(err, "Senha incorreta."));
     } finally {
@@ -56,7 +62,6 @@ export default function LoginPage() {
     }
   };
 
-  // Retorna para a etapa 1 caso o usuário queira trocar o número
   const handleBackToStep1 = () => {
     setStep(1);
     setPassword("");
@@ -66,20 +71,16 @@ export default function LoginPage() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-[#09090b] p-4 sm:p-6 overflow-hidden">
-      
-      {/* Efeitos de luz no fundo */}
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-amber-600/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
 
-      {/* Card Principal */}
       <div className="relative w-full max-w-4xl rounded-3xl bg-[#121215] border border-amber-500/20 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 backdrop-blur-md">
         
-        {/* COLUNA DA ESQUERDA (Desktop) */}
         <div className="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
           <div className="absolute inset-0 bg-amber-500/5 blur-2xl pointer-events-none" />
           
           <div className="relative z-10 my-auto text-center flex flex-col items-center">
-            <Image src="/logo.png" width={180} height={60} className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105" alt="Imagem da logo" />
+            <Image src="/logo.png" width={180} height={60} className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105" alt="Logo" />
             <p className="text-zinc-400 text-sm max-w-xs leading-relaxed font-light">
               Agende seus horários e gerencie seus atendimentos com facilidade e precisão.
             </p>
@@ -92,12 +93,9 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* COLUNA DA DIREITA / MOBILE (Limitada a 400px e centralizada) */}
         <div className="w-full max-w-[400px] mx-auto p-5 sm:p-10 flex flex-col justify-center">
-          
-          {/* Logo Mobile */}
           <div className="md:hidden mb-6 flex flex-col items-center text-center">
-            <Image src="/logo.png" width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Imagem da logo" />
+            <Image src="/logo.png" width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo" />
           </div>
 
           <div className="mb-6">
@@ -111,14 +109,12 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Exibição de Alertas de Erro */}
           {error && (
             <div className="mb-5 rounded-xl bg-red-500/10 border border-red-500/20 p-3.5 text-xs text-red-400 text-center font-medium">
               {error}
             </div>
           )}
 
-          {/* Formulário - Etapa 1: Inserir Telefone */}
           {step === 1 ? (
             <form onSubmit={handleCheckNumberPhone} className="space-y-4">
               <div>
@@ -147,7 +143,6 @@ export default function LoginPage() {
               </button>
             </form>
           ) : (
-            /* Formulário - Etapa 2: Inserir Senha */
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="flex items-center justify-between rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-2.5">
                 <span className="text-xs text-zinc-400 truncate max-w-[180px]">
@@ -187,6 +182,16 @@ export default function LoginPage() {
               </button>
             </form>
           )}
+
+          {/* Link para a tela de Registro */}
+          <div className="mt-6 text-center">
+            <p className="text-xs text-zinc-400">
+              Ainda não tem uma conta?{" "}
+              <Link href="/register" className="text-amber-400 font-semibold hover:underline">
+                Criar conta
+              </Link>
+            </p>
+          </div>
 
           <div className="mt-8 text-center md:hidden">
             <p className="text-[10px] text-zinc-600 uppercase tracking-widest">
