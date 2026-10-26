@@ -17,7 +17,7 @@ export interface AuthContextType {
   isAuthenticated: boolean;
   loading: boolean;
   checkNumberPhone: (phone: string) => Promise<{ name: string }>;
-  signIn: (phone: string, password: string) => Promise<void>;
+  signIn: (phone: string, password: string) => Promise<UserProps>;
   signOut: () => void;
   updateUser: (data: Partial<UserProps>) => void;
 }
@@ -62,7 +62,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     window.location.href = "/login";
   };
 
-  // Verifica o telefone
   const checkNumberPhone = async (phone: string) => {
     const response = await api.post<{ name: string }>(
       "/api/auth/check",
@@ -71,16 +70,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     return response.data;
   };
 
-  const signIn = async (phone: string, password: string) => {
+  const signIn = async (phone: string, password: string): Promise<UserProps> => {
     const response = await api.post("/api/auth/login", { phone, password });
-    const { token, id, name, role } = response.data;
-
-    const userData: UserProps = { id, name, role, phone };
+    
+    // Supondo que a sua API devolve { token, user: { id, name, role, phone, email, avatar, ... } } 
+    // ou se devolver direto na raiz, ajuste conforme o seu backend. 
+    // Vamos garantir que se a API devolver um objeto 'user' ou espalhar os dados, ele capture tudo:
+    const token = response.data.token;
+    const userData: UserProps = response.data.user || {
+      id: response.data.id,
+      name: response.data.name,
+      role: response.data.role,
+      phone: response.data.phone,
+      email: response.data.email,
+      avatar: response.data.avatar,
+      status: response.data.status
+    };
 
     localStorage.setItem("@aforja:token", token);
     localStorage.setItem("@aforja:user", JSON.stringify(userData));
 
     setUser(userData);
+    return userData;
   };
 
   return (

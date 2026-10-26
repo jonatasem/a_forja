@@ -21,6 +21,7 @@ import { ResetPasswordController } from "../controllers/PasswordReset/ResetPassw
 import { CreateTimeOffController } from "../controllers/TimeOff/TimeOffController.js";
 import { CheckNumberPhoneController } from "../controllers/Login/CheckNumberPhoneController.js";
 import { UpdateAvatarController } from "../controllers/Avatar/UpdateAvatarController.js";
+import { DetailUserController } from "../controllers/User/DetailUserController.js";
 
 export async function routes(fastify: FastifyInstance) {
   // POST /api/auth/register - Cadastro de novos clientes.
@@ -92,7 +93,7 @@ export async function routes(fastify: FastifyInstance) {
 
   // Cria um novo agendamento
   fastify.post(
-    "/api/admin/appointments",
+    "/api/appointments",
     { onRequest: [authenticate] },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const createAppointmentController = new CreateAppointmentController();
@@ -100,7 +101,15 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-
+  // GET /api/users/me - Retorna os dados do perfil do usuário logado
+  fastify.get(
+    "/api/users/me",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const detailUserController = new DetailUserController();
+      return detailUserController.handle(request, reply);
+    }
+  );
 
 
 
@@ -140,7 +149,7 @@ export async function routes(fastify: FastifyInstance) {
 
  // GET /api/admin/appointments - Lista todos os agendamentos da barbearia (filtra por data para o barbeiro ver sua agenda do dia).
   fastify.get(
-    "/api/admin/appointments",
+    "/api/appointments",
     { onRequest: [authenticate] },
     async (request: FastifyRequest, reply: FastifyReply) => {
       const listAppointmentController = new ListAppointmentController();

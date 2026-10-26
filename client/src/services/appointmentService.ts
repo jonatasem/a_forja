@@ -45,41 +45,22 @@ export interface UpdateAppointmentStatusPayload {
   status: "CONFIRMED" | "FINISHED" | "CANCELED";
 }
 
-// ---------------------------------------------------------------------------
-// SERVICE OBJECT
-// ---------------------------------------------------------------------------
-
 export const appointmentService = {
-  /**
-   * Busca a lista de agendamentos no backend com filtros opcionais.
-   */
   async getAll(filters?: GetAppointmentsFilters): Promise<Appointment[]> {
-    const { data } = await api.get("/api/admin/appointments", {
+    const { data } = await api.get("/api/appointments", {
       params: filters,
     });
     return data;
   },
 
-  /**
-   * Cria um novo agendamento.
-   */
   async create(payload: CreateAppointmentProps): Promise<Appointment> {
-    const { data } = await api.post("/api/admin/appointments", payload);
+    const { data } = await api.post("/api/appointments", payload);
     return data;
   },
 
-
-
-
-
-
-
   // CORRIGIR NO BACKEND DEPOIS
 
-
-  /**
-   * Atualiza o status de um agendamento existente.
-   */
+  // Atualiza o status de um agendamento existente.
   async updateStatus({
     appointmentId,
     status,
@@ -94,8 +75,4 @@ export const appointmentService = {
   async cancel(appointmentId: string): Promise<void> {
     await api.delete(`/appointments/${appointmentId}`);
   },
-
-
-
-
 };
