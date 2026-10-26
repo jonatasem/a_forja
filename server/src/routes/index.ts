@@ -20,6 +20,7 @@ import { ForgotPasswordController } from "../controllers/PasswordReset/ForgotPas
 import { ResetPasswordController } from "../controllers/PasswordReset/ResetPasswordController.js";
 import { CreateTimeOffController } from "../controllers/TimeOff/TimeOffController.js";
 import { CheckNumberPhoneController } from "../controllers/Login/CheckNumberPhoneController.js";
+import { UpdateAvatarController } from "../controllers/Avatar/UpdateAvatarController.js";
 
 export async function routes(fastify: FastifyInstance) {
   // POST /api/auth/register - Cadastro de novos clientes.
@@ -176,4 +177,15 @@ export async function routes(fastify: FastifyInstance) {
       return cancelAppointmentController.handle(request, reply);
     }
   );
+
+  // Rota para atualizar a foto de perfil (Cliente ou Barbeiro)
+  fastify.patch(
+    "/api/users/avatar",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const updateAvatarController = new UpdateAvatarController();
+      return updateAvatarController.handle(request, reply);
+    }
+  );
+
 }
