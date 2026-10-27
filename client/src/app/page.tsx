@@ -12,7 +12,7 @@ export default function Home() {
     // Aguarda o carregamento inicial da autenticação para evitar redirecionamentos prematuros
     if (!loading) {
       if (isAuthenticated) {
-        router.replace("/dashboard"); 
+        router.replace("/client"); 
       } else {
         router.replace("/login");
       }

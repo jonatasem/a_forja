@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-export type AppointmentStatus = "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELED";
+export type AppointmentStatus = "PENDING" | "CONFIRMED" | "FINISHED" | "CANCELED";
 
 export interface ServiceItem {
   id: string;
@@ -12,8 +12,11 @@ export interface ServiceItem {
 export interface UserSummary {
   id: string;
   name: string;
+  role: string;
   email: string;
   phone: string;
+  avatar?: string;
+  createdAt: string;
 }
 
 export interface Appointment {
@@ -42,7 +45,7 @@ export interface CreateAppointmentProps {
 
 export interface UpdateAppointmentStatusPayload {
   appointmentId: string;
-  status: "CONFIRMED" | "FINISHED" | "CANCELED";
+  status: "PENDING" | "CONFIRMED" | "FINISHED" | "CANCELED";
 }
 
 export const appointmentService = {
@@ -58,21 +61,14 @@ export const appointmentService = {
     return data;
   },
 
-  // CORRIGIR NO BACKEND DEPOIS
-
-  // Atualiza o status de um agendamento existente.
   async updateStatus({
     appointmentId,
     status,
   }: UpdateAppointmentStatusPayload): Promise<Appointment> {
-    const { data } = await api.patch(`/appointments/${appointmentId}/status`, {
+    const { data } = await api.patch("/api/admin/appointments/status", {
+      appointmentId,
       status,
     });
     return data;
-  },
-
-  // Cancela um agendamento.
-  async cancel(appointmentId: string): Promise<void> {
-    await api.delete(`/appointments/${appointmentId}`);
   },
 };

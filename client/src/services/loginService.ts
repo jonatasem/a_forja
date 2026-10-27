@@ -1,12 +1,10 @@
 import { api } from "./api";
 
-// Formato dos dados que chegam para o login
 export interface LoginCredentialsProps {
   phone: string;
   password: string;
 }
 
-// Formato da resposta que o backend devolve ao logar
 export interface LoginResponseProps {
   user: {
     id: string;
@@ -18,10 +16,13 @@ export interface LoginResponseProps {
   token: string;
 }
 
-// Objeto que dispara as rotas de auth
-export const loginService = {
+export const authService = {
+  async checkPhone(phone: string): Promise<{ name: string }> {
+    const response = await api.post("/api/auth/check-phone", { numberPhone: phone });
+    return response.data;
+  },
+
   async login(credentials: LoginCredentialsProps): Promise<LoginResponseProps> {
-    // Faz um POST na rota /login enviando telefone e senha
     const response = await api.post("/api/auth/login", credentials);
     return response.data;
   },

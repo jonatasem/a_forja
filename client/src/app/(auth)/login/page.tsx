@@ -1,73 +1,24 @@
 'use client';
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/useAuth";
-import { getErrorMessage } from "@/utils/getErrorMessage";
+import React from "react";
+import { useLogin } from "@/hooks/useLogin";
 import Image from "next/image";
 import Link from "next/link";
 
 export default function LoginPage() {
-  const { checkNumberPhone, signIn } = useAuth();
-  const router = useRouter();
-
-  const [step, setStep] = useState<1 | 2>(1);
-  const [numberPhone, setNumberPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [collaboratorName, setCollaboratorName] = useState("");
-  const [error, setError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleCheckNumberPhone = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!numberPhone.trim()) return;
-
-    setError("");
-    setIsSubmitting(true);
-
-    try {
-      const data = await checkNumberPhone(numberPhone.trim());
-      setCollaboratorName(data.name);
-      setStep(2);
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, "Erro ao verificar telefone."));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleLogin = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!password.trim()) return;
-
-    setError("");
-    setIsSubmitting(true);
-
-    try {
-      const loggedUser = await signIn(numberPhone.trim(), password);
-      
-      // Normaliza para maiúsculas para garantir que "admin", "Admin", "barber" funcionem
-      const userRole = loggedUser?.role?.toUpperCase();
-
-      if (userRole === "BARBER" || userRole === "ADMIN") {
-        router.push("/admin");
-      } else {
-        router.push("/client");
-      }
-      
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, "Senha incorreta."));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleBackToStep1 = () => {
-    setStep(1);
-    setPassword("");
-    setCollaboratorName("");
-    setError("");
-  };
+  const {
+    step,
+    numberPhone,
+    setNumberPhone,
+    password,
+    setPassword,
+    collaboratorName,
+    error,
+    isSubmitting,
+    handleCheckNumberPhone,
+    handleLogin,
+    handleBackToStep1,
+  } = useLogin();
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-[#09090b] p-4 sm:p-6 overflow-hidden">
@@ -76,11 +27,12 @@ export default function LoginPage() {
 
       <div className="relative w-full max-w-4xl rounded-3xl bg-[#121215] border border-amber-500/20 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 backdrop-blur-md">
         
+        {/* Lado esquerdo (Logo e Banner) */}
         <div className="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
           <div className="absolute inset-0 bg-amber-500/5 blur-2xl pointer-events-none" />
           
           <div className="relative z-10 my-auto text-center flex flex-col items-center">
-            <Image src="/logo.png" width={180} height={60} className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105" alt="Logo" />
+            <Image src="/logo.png" width={180} height={60} className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105" alt="Logo" priority />
             <p className="text-zinc-400 text-sm max-w-xs leading-relaxed font-light">
               Agende seus horários e gerencie seus atendimentos com facilidade e precisão.
             </p>
@@ -93,9 +45,10 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {/* Lado direito (Formulários) */}
         <div className="w-full max-w-[400px] mx-auto p-5 sm:p-10 flex flex-col justify-center">
           <div className="md:hidden mb-6 flex flex-col items-center text-center">
-            <Image src="/logo.png" width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo" />
+            <Image src="/logo.png" width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo" priority />
           </div>
 
           <div className="mb-6">
@@ -151,7 +104,8 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleBackToStep1}
-                  className="text-[11px] text-amber-400/80 hover:text-amber-300 transition-colors font-semibold cursor-pointer"
+                  disabled={isSubmitting}
+                  className="text-[11px] text-amber-400/80 hover:text-amber-300 transition-colors font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Trocar número
                 </button>
@@ -183,7 +137,6 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* Link para a tela de Registro */}
           <div className="mt-6 text-center">
             <p className="text-xs text-zinc-400">
               Ainda não tem uma conta?{" "}
