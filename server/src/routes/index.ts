@@ -11,7 +11,6 @@ import { CreateServiceController } from "../controllers/Service/CreateServiceCon
 import { ListServiceController } from "../controllers/Service/ListServiceController.js";
 import { CreateWorkLoadController } from "../controllers/WorkLoad/CreateWorkLoadController.js";
 import { CreateAppointmentController } from "../controllers/Appointments/CreateAppointmentController.js";
-import { CancelAppointmentController } from "../controllers/Appointments/CancelAppointmentController.js";
 import { ListWorkLoadController } from "../controllers/WorkLoad/ListWorkLoadController.js";
 import { ListBarberController } from "../controllers/Barber/ListBarberController.js";
 import { ListAppointmentController } from "../controllers/Appointments/ListAppointmentController.js";
@@ -22,6 +21,7 @@ import { CreateTimeOffController } from "../controllers/TimeOff/TimeOffControlle
 import { CheckNumberPhoneController } from "../controllers/Login/CheckNumberPhoneController.js";
 import { UpdateAvatarController } from "../controllers/Avatar/UpdateAvatarController.js";
 import { DetailUserController } from "../controllers/User/DetailUserController.js";
+import { GetUsersController } from "../controllers/User/GetUsersController.js";
 
 export async function routes(fastify: FastifyInstance) {
   // POST /api/auth/register - Cadastro de novos clientes.
@@ -111,9 +111,15 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-
-
-
+  // GET /api/users - Retorna os dados dos clientes
+  fastify.get(
+    "/api/admin/users",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const getUsersController = new GetUsersController();
+      return getUsersController.handle(request, reply);
+    }
+  );
 
   // PROTEGIDAS PARA NIVEL BARBEIRO
 
@@ -174,16 +180,6 @@ export async function routes(fastify: FastifyInstance) {
     async (request: FastifyRequest, reply: FastifyReply) => {
       const updateAppointmentStatusController = new UpdateAppointmentStatusController();
       return updateAppointmentStatusController.handle(request, reply);
-    }
-  );
-
-  // Cancela um agendamento
-  fastify.patch(
-    "/api/admin/appointments/cancel",
-    { onRequest: [authenticate] },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const cancelAppointmentController = new CancelAppointmentController();
-      return cancelAppointmentController.handle(request, reply);
     }
   );
 

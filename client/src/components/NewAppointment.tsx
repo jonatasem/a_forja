@@ -117,7 +117,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
         onSuccess();
       }
     } else {
-      // ADIÇÃO IMPORTANTE: Se der erro (ex: horário já ocupado), limpa a seleção do horário e atualiza a lista da tela
+      // Se der erro (ex: horário já ocupado), limpa a seleção do horário e atualiza a lista da tela
       setSelectedTime("");
       await handleSearch(date);
     }
@@ -171,7 +171,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             )}
 
-            {/* 1. SELEÇÃO DE SERVIÇOS */}
+            {/* SELEÇÃO DE SERVIÇOS */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <label className="text-xs font-semibold uppercase text-amber-500/90 tracking-wider">
@@ -219,7 +219,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             </div>
 
-            {/* 2. CARROSSEL DE DATAS */}
+            {/* CARROSSEL DE DATAS */}
             <div>
               <label className="block text-xs font-semibold uppercase text-amber-500/90 tracking-wider mb-3">
                 2. Escolha a Data
@@ -260,7 +260,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               )}
             </div>
 
-            {/* 3. SELEÇÃO DE HORÁRIO */}
+            {/* SELEÇÃO DE HORÁRIO */}
             {date && selectedServiceIds.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold uppercase text-amber-500/90 tracking-wider mb-3">
