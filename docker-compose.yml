@@ -1,0 +1,27 @@
+# verão do docker composer
+version: '3.8'
+
+# os containers fica dentro do service, exemplo: tenho 2 serviços, mongodb e server.
+services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: a-forja-server
+    restart: always # reinicia caso tenha algum erro
+    ports:
+      - "3333:3333"
+    environment:
+      - PORT=${PORT}
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - CLOUDINARY_URL=${CLOUDINARY_URL}
+    networks:
+      - a-forja-rede # acessa a rede do projeto
+
+networks:
+  a-forja-rede:
+    driver: bridge
+
+volumes:
+  mongo_data:
