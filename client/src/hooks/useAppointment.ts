@@ -123,7 +123,11 @@ export function useAppointments() {
         setError(null);
         setSuccess(false);
 
-        await appointmentService.cancel(appointmentId);
+        // Usando o updateStatus que já existe no seu service
+        await appointmentService.updateStatus({
+          appointmentId,
+          status: "CANCELED",
+        });
 
         // Remove o agendamento cancelado da lista local
         setAppointments((prev) => prev.filter((item) => item.id !== appointmentId));

@@ -6,7 +6,7 @@ import { useClients } from "@/hooks/useClients";
 import Link from "next/link";
 import Image from "next/image";
 import { 
-  Users, User, ArrowLeft, Loader2, Search, Phone, Mail, Shield, Calendar 
+  Users, User, ArrowLeft, Loader2, Search, Phone, Mail, Shield 
 } from "lucide-react";
 import logoImg from "@/assets/logo.png";
 

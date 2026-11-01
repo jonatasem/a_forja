@@ -1,21 +1,10 @@
 import { api } from "./api";
-
-export interface CreateTimeOffProps {
-  barberId: string;
-  startTime: string; // Formato ISO ou string de data/hora
-  endTime: string;   // Formato ISO ou string de data/hora
-}
-
-export interface TimeOff {
-  id: string;
-  barberId: string;
-  startTime: string;
-  endTime: string;
-}
+import { TimeOff, CreateTimeOffProps } from "@/types/timeOff";
 
 export const timeOffService = {
+  // Cadastra um novo período de folga/ausência para o barbeiro
   async create(payload: CreateTimeOffProps): Promise<TimeOff> {
-    const { data } = await api.post("/api/barbers/time-offs", payload);
+    const { data } = await api.post<TimeOff>("/api/barbers/time-offs", payload);
     return data;
   },
 };

@@ -1,11 +1,11 @@
 import { api } from "./api";
+import { ListWorkLoadParams } from "@/types/workLoad";
 
 export const workLoadService = {
-  async listWorkLoadService(
-    barberId: string,
-    serviceIds: string[],
-    date: string
-  ): Promise<string[]> {
+  // Lista os horários disponíveis para agendamento com base no barbeiro, serviços e data
+  async listWorkLoadService(params: ListWorkLoadParams): Promise<string[]> {
+    const { barberId, serviceIds, date } = params;
+
     const response = await api.get<string[]>("/api/availability", {
       params: {
         barberId,

@@ -1,32 +1,30 @@
 import { api } from "./api";
-
-export interface ServiceItem {
-  id: string;
-  name: string;
-  description?: string;
-  price: number;
-  duration: number;
-  active: boolean;
-}
-
-export interface UpdateServicePayload {
-  name: string;
-  description: string;
-  price: number;
-  duration: number;
-}
+import { 
+  Service, 
+  CreateServicePayload, 
+  UpdateServicePayload 
+} from "@/types/service";
 
 export const serviceService = {
-  async getAll(): Promise<ServiceItem[]> {
-    const { data } = await api.get("/api/services"); // Ou sua rota correspondente de serviços
+  // Lista todos os serviços disponíveis 
+  async getAll(): Promise<Service[]> {
+    const { data } = await api.get<Service[]>("/api/services");
     return data;
   },
 
-  async update(id: string, payload: UpdateServicePayload): Promise<ServiceItem> {
-    const { data } = await api.put(`/api/admin/services/${id}`, payload);
+  // Cria um novo serviço (Admin)
+  async create(payload: CreateServicePayload): Promise<Service> {
+    const { data } = await api.post<Service>("/api/admin/services", payload);
     return data;
   },
 
+  // Atualiza um serviço existente (Admin)
+  async update(id: string, payload: UpdateServicePayload): Promise<Service> {
+    const { data } = await api.put<Service>(`/api/admin/services/${id}`, payload);
+    return data;
+  },
+
+  // Remove um serviço (Admin)
   async delete(id: string): Promise<void> {
     await api.delete(`/api/admin/services/${id}`);
   },
