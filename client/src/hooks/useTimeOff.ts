@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import axios from "axios";
-import { timeOffService, type CreateTimeOffProps } from "@/services/timeOffService";
+import { timeOffService } from "@/services/timeOffService";
+import { CreateTimeOffProps } from "@/types/timeOff";
 
 export function useTimeOff() {
   const [loading, setLoading] = useState(false);

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { AxiosError } from 'axios';
 import {
-  userService,
-  type CreateUserRequest,
-  type CreateUserResponse,
+  userService
 } from '../services/userService';
+
+import { CreateUserRequest, UserResponse } from '@/types/user';
 
 // Tipagem flexível para cobrir os formatos do seu backend Fastify/Zod
 interface BackendErrorResponse {
@@ -16,7 +16,7 @@ interface BackendErrorResponse {
 export function useCreateUser() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdUser, setCreatedUser] = useState<CreateUserResponse | null>(null);
+  const [createdUser, setCreatedUser] = useState<UserResponse | null>(null);
 
   const handleCreateUser = async (data: CreateUserRequest) => {
     setLoading(true);
@@ -30,9 +30,6 @@ export function useCreateUser() {
       const apiError = err as AxiosError<BackendErrorResponse>;
       const responseData = apiError.response?.data;
 
-      // 1. Tenta pegar a propriedade 'error' (usada no seu backend)
-      // 2. Tenta 'message'
-      // 3. Se for erro de validação com 'details', pega a primeira mensagem de detalhe
       let errorMessage = responseData?.error || responseData?.message;
 
       if (!errorMessage && responseData?.details) {

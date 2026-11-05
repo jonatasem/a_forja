@@ -5,19 +5,20 @@ import { useState, useEffect } from "react";
 import { useRequireAdmin } from "@/hooks/useAuth";
 import { useAppointments } from "@/hooks/useAppointment";
 import { useServices } from "@/hooks/useServices";
-import { Appointment, AppointmentStatus, UserSummary } from "@/services/appointmentService";
+import { useClients } from "@/hooks/useClients";
+import { Appointment, AppointmentStatus } from "@/services/appointmentService";
 import Image from "next/image";
 import { 
-  LogOut, Calendar, Users, Scissors, Loader2, Plus, X, History, Ban 
+  LogOut, Calendar, Users, Scissors, Loader2, Plus, X, History, Ban, Clock 
 } from "lucide-react";
 import logoImg from "@/assets/logo.png";
 import { NewServiceModal } from "@/components/admin/NewServiceModal";
-import NewTimeOff from "@/components/admin/NewTimeOff"; // Ajuste o caminho conforme onde o componente está salvo
+import NewTimeOff from "@/components/admin/NewTimeOff";
+import { NewWorkLoadModal } from "@/components/admin/NewWorkLoadModal";
 
 export default function AdminDashboardPage() {
   const { user, loading: authLoading, signOut } = useRequireAdmin();
   
-  // Usando os teus hooks customizados
   const { 
     appointments, 
     loading: appointmentsLoading, 
@@ -31,13 +32,16 @@ export default function AdminDashboardPage() {
     refetch: refetchServices 
   } = useServices();
 
+  // Hook para buscar os clientes cadastrados
+  const { clients, loading: clientsLoading } = useClients();
+
   const [isMounted, setIsMounted] = useState(false);
 
   // Estados de Modais
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
-  const [isTimeOffModalOpen, setIsTimeOffModalOpen] = useState(false); // Estado do modal de folga
+  const [isTimeOffModalOpen, setIsTimeOffModalOpen] = useState(false);
+  const [isWorkLoadModalOpen, setIsWorkLoadModalOpen] = useState(false);
   const [selectedClientHistory, setSelectedClientHistory] = useState<{ name: string; appointments: Appointment[] } | null>(null);
-  const [modalType, setModalType] = useState<"clients" | "services" | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -50,7 +54,7 @@ export default function AdminDashboardPage() {
     }
   }, [authLoading, isMounted, fetchAppointments]);
 
-  // Handler unificado para alterar status (Confirmar, Concluir ou Cancelar via "CANCELED")
+  // Handler unificado para alterar status
   const handleUpdateStatus = async (appointmentId: string, status: AppointmentStatus) => {
     await updateAppointmentStatus({ appointmentId, status });
   };
@@ -61,7 +65,7 @@ export default function AdminDashboardPage() {
     setSelectedClientHistory({ name: clientName, appointments: clientApps });
   };
 
-  if (!isMounted || authLoading || appointmentsLoading || servicesLoading) {
+  if (!isMounted || authLoading || appointmentsLoading || servicesLoading || clientsLoading) {
     return (
       <div className="min-h-screen bg-[#070708] text-white flex flex-col items-center justify-center space-y-3">
         <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
@@ -72,14 +76,12 @@ export default function AdminDashboardPage() {
     );
   }
 
-  // Estatísticas rápidas e mapeamento de clientes únicos para o modal
+  // Estatísticas rápidas
   const todayStr = new Date().toISOString().split('T')[0];
   const todayAppointments = appointments.filter(app => app.date.startsWith(todayStr));
   const activeServicesCount = services.filter(s => s.active).length;
   
-  const uniqueClientsList = Array.from(
-    new Map(appointments.map(app => [app.clientId, app.client])).values()
-  ).filter(Boolean) as UserSummary[];
+  const totalClientsCount = clients.length;
 
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
@@ -94,7 +96,13 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Botão que abre o Modal de Folga */}
+          <button
+            onClick={() => setIsWorkLoadModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
+          >
+            <Clock className="w-4 h-4 text-amber-500" /> Novo Horário
+          </button>
+
           <button
             onClick={() => setIsTimeOffModalOpen(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
@@ -128,8 +136,8 @@ export default function AdminDashboardPage() {
           <p className="text-xs text-zinc-400 mt-1">Consulte todos os agendamentos da barbearia e controle o fluxo de clientes.</p>
         </div>
 
-        {/* Cards de Resumo Clicáveis */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Cards de Resumo Clicáveis (Ajustado para 4 colunas) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
           <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
               <span className="text-xs uppercase font-bold tracking-wider">Agendamentos Hoje</span>
@@ -138,27 +146,37 @@ export default function AdminDashboardPage() {
             <p className="text-2xl font-bold text-white">{todayAppointments.length}</p>
           </div>
 
-          <div            
-            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2"
-          >
+          <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
-              <Link href="/clients">
-                <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Clientes Atendidos</span>
+              <Link href="/clients" className="group">
+                <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Clientes Cadastrados</span>
               </Link>
               <Users className="w-5 h-5 text-amber-500" />
             </div>
-            <p className="text-2xl font-bold text-white">{uniqueClientsList.length}</p>
+            <p className="text-2xl font-bold text-white">{totalClientsCount}</p>
           </div>
 
           <Link 
             href="/services"
-            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2 block"
+            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2 block group"
           >
             <div className="flex items-center justify-between text-zinc-400">
               <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Serviços Ativos</span>
               <Scissors className="w-5 h-5 text-amber-500" />
             </div>
             <p className="text-2xl font-bold text-white">{activeServicesCount}</p>
+          </Link>
+
+          {/* Novo card de Horários de Trabalho */}
+          <Link 
+            href="/workload"
+            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2 block group"
+          >
+            <div className="flex items-center justify-between text-zinc-400">
+              <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Horários / Expediente</span>
+              <Clock className="w-5 h-5 text-amber-500" />
+            </div>
+            <p className="text-2xl font-bold text-white">Gerir</p>
           </Link>
         </div>
 
@@ -272,9 +290,17 @@ export default function AdminDashboardPage() {
           barberId={user.id}
           isOpen={isTimeOffModalOpen}
           onClose={() => setIsTimeOffModalOpen(false)}
-          onSuccess={() => {
-            // Se precisar atualizar alguma lista após cadastrar a folga, pode colocar aqui
-          }}
+          onSuccess={() => {}}
+        />
+      )}
+
+      {/* MODAL DE CADASTRAR HORÁRIO DE TRABALHO */}
+      {isWorkLoadModalOpen && user?.id && (
+        <NewWorkLoadModal 
+          isOpen={isWorkLoadModalOpen}
+          onClose={() => setIsWorkLoadModalOpen(false)}
+          barberId={user.id}
+          onSuccess={() => {}}
         />
       )}
 

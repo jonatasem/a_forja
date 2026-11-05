@@ -10,7 +10,6 @@ datasource db {
 enum Role {
   CLIENT
   BARBER
-  ADMIN
 }
 
 enum Status {
@@ -23,8 +22,8 @@ model User {
   role      Role     @default(CLIENT) // padrao cliente
   status    Status   @default(ACTIVE) // padrao ativo
   name      String
-  phone     String   @unique // unicos
-  email     String   @unique // unicos
+  phone     String   @unique // único
+  email     String   @unique // único
   password  String
   avatar    String?
   
