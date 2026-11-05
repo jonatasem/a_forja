@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { useCreateService } from "@/hooks/useCreateService";
+import { useServices } from "@/hooks/useServices";
 import { Scissors, X, Loader2 } from "lucide-react";
 
 interface NewServiceModalProps {
@@ -11,7 +11,8 @@ interface NewServiceModalProps {
 }
 
 export function NewServiceModal({ isOpen, onClose, onSuccess }: NewServiceModalProps) {
-  const { createService, loading, error, success, resetState } = useCreateService();
+  // Puxa as funções e estados do hook unificado (usando actionLoading para o botão)
+  const { createService, actionLoading, error, success } = useServices();
 
   const [newServiceName, setNewServiceName] = useState("");
   const [newServiceDescription, setNewServiceDescription] = useState("");
@@ -21,7 +22,6 @@ export function NewServiceModal({ isOpen, onClose, onSuccess }: NewServiceModalP
   if (!isOpen) return null;
 
   const handleClose = () => {
-    resetState();
     setNewServiceName("");
     setNewServiceDescription("");
     setNewServicePrice("");
@@ -31,7 +31,6 @@ export function NewServiceModal({ isOpen, onClose, onSuccess }: NewServiceModalP
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    resetState();
 
     const result = await createService({
       name: newServiceName,
@@ -140,11 +139,11 @@ export function NewServiceModal({ isOpen, onClose, onSuccess }: NewServiceModalP
             </button>
             <button
               type="submit"
-              disabled={loading}
+              disabled={actionLoading}
               className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {loading ? "A guardar..." : "Salvar Serviço"}
+              {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {actionLoading ? "A guardar..." : "Salvar Serviço"}
             </button>
           </div>
         </form>

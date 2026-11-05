@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCreateUser } from "@/hooks/useCreateUser"; // Ajuste o caminho se necessário
+import { useCreateUser } from "@/hooks/useUser"; // Ajuste o caminho se necessário
 import Image from "next/image";
 import Link from "next/link";
 import logoImg from "@/assets/logo.png";

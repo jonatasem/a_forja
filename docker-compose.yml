@@ -1,27 +1,104 @@
-# verão do docker composer
-version: '3.8'
-
-# os containers fica dentro do service, exemplo: tenho 2 serviços, mongodb e server.
 services:
   server:
     build:
       context: ./server
       dockerfile: Dockerfile
     container_name: a-forja-server
-    restart: always # reinicia caso tenha algum erro
+    restart: always
     ports:
       - "3333:3333"
     environment:
-      - PORT=${PORT}
       - DATABASE_URL=${DATABASE_URL}
       - JWT_SECRET=${JWT_SECRET}
+      - PORT=${PORT}
+      - URL_DEVELOP=${URL_DEVELOP}
       - CLOUDINARY_URL=${CLOUDINARY_URL}
     networks:
-      - a-forja-rede # acessa a rede do projeto
+      - a-forja-rede
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    container_name: a-forja-client
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+    depends_on:
+      - server
+    networks:
+      - a-forja-rede
+
+  # Serviço do PostgreSQL para a Evolution API
+  postgres:
+    image: postgres:15-alpine
+    container_name: a-forja-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - a-forja-rede
+
+  # NOVO: Serviço do Redis exigido pela Evolution API
+  redis:
+    image: redis:alpine
+    container_name: a-forja-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - a-forja-rede
+
+  # Serviço da Evolution API (com Redis habilitado)
+  evolution-api:
+    image: evoapicloud/evolution-api:latest
+    container_name: evolution_api
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_URL=http://localhost:8080
+      - DOCKER_ENV=true
+      - AUTHENTICATION_TYPE=apikey
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
+      - DATABASE_ENABLED=true
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=${DATABASE_CONNECTION_URI}
+      - DATABASE_CONNECTION_DB_PREFIX_NAME=evo
+      - DATABASE_SAVE_DATA_INSTANCE=true
+      - DATABASE_SAVE_DATA_NEW_MESSAGE=false
+      - DATABASE_SAVE_MESSAGE_UPDATE=false
+      - DATABASE_SAVE_DATA_CONTACTS=false
+      - DATABASE_SAVE_DATA_CHATS=false
+      
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://redis:6379
+      - RABBITMQ_ENABLED=false
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks:
+      - a-forja-rede
 
 networks:
   a-forja-rede:
     driver: bridge
 
 volumes:
-  mongo_data:
+  postgres_data:
+  redis_data:
+  evolution_instances:

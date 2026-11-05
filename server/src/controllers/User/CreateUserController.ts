@@ -4,7 +4,17 @@ import { z } from "zod";
 
 export const createUserSchema = z.object({
   name: z.string().min(1, { message: "O nome é obrigatório" }),
-  phone: z.string().min(1, { message: "O telefone é obrigatório" }),
+  
+  // Validação e limpeza do telefone
+  phone: z.string()
+    .transform((val) => val.replace(/\D/g, "")) // Remove tudo que não for número (espaços, traços, parênteses)
+    .refine((val) => val.length >= 12 && val.length <= 13, {
+      message: "O telefone deve conter o DDI (55), DDD e o número (Ex: 5518997215026).",
+    })
+    .refine((val) => val.startsWith("55"), {
+      message: "O número deve iniciar com o DDI do Brasil (55).",
+    }),
+
   email: z.email({ message: "Formato de e-mail inválido" }),
   password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres" }),
 });
@@ -20,21 +30,16 @@ export class CreateUserController {
 
     // Se for FALSE, significa que o usuário enviou algum dado incorreto ou omitiu campos.
     if (!result.success) {
-      
-      /*
-        Por padrão, o Zod gera um log completo, poluido de informações.
-        O (z.flattenError) gera um objeto limpo, exemplo: { email: ["Mensagem de erro"] }.
-      */
       const { fieldErrors } = z.flattenError(result.error);
 
-      // Retorna o exatamente quais campos falharam
+      // Retorna exatamente quais campos falharam
       return reply.status(400).send({
         error: "Dados de requisição inválidos.",
         details: fieldErrors, 
       });
     }
 
-    // O 'result.data' garante que apenas os campos validados entrem.
+    // O 'result.data' já traz o telefone limpo e padronizado (ex: 5518997215026)
     const { name, phone, email, password } = result.data;
 
     try {

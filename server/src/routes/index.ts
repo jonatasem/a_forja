@@ -22,6 +22,7 @@ import { CheckNumberPhoneController } from "../controllers/Login/CheckNumberPhon
 import { UpdateAvatarController } from "../controllers/Avatar/UpdateAvatarController.js";
 import { DetailUserController } from "../controllers/User/DetailUserController.js";
 import { GetUsersController } from "../controllers/User/GetUsersController.js";
+import { SendWhatsAppMessageController } from "../controllers/WhatsApp/SendWhatsAppMessageController.js";
 
 export async function routes(fastify: FastifyInstance) {
   // POST /api/auth/register - Cadastro de novos clientes.
@@ -40,7 +41,7 @@ export async function routes(fastify: FastifyInstance) {
       const checkNumberPhone = new CheckNumberPhoneController();
       return checkNumberPhone.handle(request, reply);
     }
-  )
+  );
 
   // POST /api/auth/login - Login do usuário (retorna um token JWT ou cria uma sessão).
   fastify.post(
@@ -71,7 +72,7 @@ export async function routes(fastify: FastifyInstance) {
 
   // A PARTIR DAQUI, PRECISA ESTAR LOGADO, MAS TODOS NÍVEIS TEM ACESSO.
 
-  // GET /api/services - Lista todos os serviços disponíveis (ex: Corte, Barba, Combo) com 
+  // GET /api/services - Lista todos os serviços disponíveis (ex: Corte, Barba, Combo)
   fastify.get(
     "/api/services",
     { onRequest: [authenticate] },
@@ -111,39 +112,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // GET /api/users - Retorna os dados dos clientes
-  fastify.get(
-    "/api/admin/users",
-    { onRequest: [authenticate] },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const getUsersController = new GetUsersController();
-      return getUsersController.handle(request, reply);
-    }
-  );
-
-  // PROTEGIDAS PARA NIVEL BARBEIRO
-
-  //  POST /api/admin/services - Cadastra um novo serviço no sistema.
-  fastify.post(
-    "/api/admin/services",
-    { onRequest: [authenticate] },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const createServiceController = new CreateServiceController();
-      return createServiceController.handle(request, reply);
-    }
-  );
-
-  // cadastra horario de trabalho
-  fastify.post(
-    "/api/barbers/work-loads",
-    { onRequest: [authenticate] },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      const createWorkLoadController = new CreateWorkLoadController();
-      return createWorkLoadController.handle(request, reply);
-    }
-  );
-
-  // GET /api/availability - Consulta horários livres (geralmente recebe parâmetros como date, barberId e serviceId para calcular quais horários estão disponíveis na agenda)
+  // GET /api/availability - Consulta horários livres (geralmente recebe parâmetros como date, barberId e serviceId)
   fastify.get(
     "/api/availability",
     { onRequest: [authenticate] },
@@ -153,7 +122,59 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
- // GET /api/admin/appointments - Lista todos os agendamentos da barbearia (filtra por data para o barbeiro ver sua agenda do dia).
+  // Rota para atualizar avatar (Cliente ou Barbeiro)
+  fastify.patch(
+    "/api/users/avatar",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const updateAvatarController = new UpdateAvatarController();
+      return updateAvatarController.handle(request, reply);
+    }
+  );
+
+  // PROTEGIDAS PARA NIVEL BARBEIRO / ADMIN
+
+  // GET /api/admin/users - Retorna os dados dos clientes
+  fastify.get(
+    "/api/admin/users",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const getUsersController = new GetUsersController();
+      return getUsersController.handle(request, reply);
+    }
+  );
+
+  // POST /api/admin/services - Cadastra um novo serviço no sistema.
+  fastify.post(
+    "/api/admin/services",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const createServiceController = new CreateServiceController();
+      return createServiceController.handle(request, reply);
+    }
+  );
+
+  // CADASTRA horário de trabalho (POST)
+  fastify.post(
+    "/api/barbers/work-loads",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const createWorkLoadController = new CreateWorkLoadController();
+      return createWorkLoadController.handle(request, reply);
+    }
+  );
+
+  // LISTA os horários de trabalho do barbeiro (GET) 
+  fastify.get(
+    "/api/barbers/work-loads",
+    { onRequest: [authenticate] },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const listWorkLoadController = new ListWorkLoadController();
+      return listWorkLoadController.handle(request, reply);
+    }
+  );
+
+  // GET /api/appointments - Lista todos os agendamentos da barbearia
   fastify.get(
     "/api/appointments",
     { onRequest: [authenticate] },
@@ -173,7 +194,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // PATCH /api/admin/appointments/:id/status - Atualiza o status de um agendamento (ex: pendente, concluído, cancelado).
+  // PATCH /api/admin/appointments/status - Atualiza o status de um agendamento
   fastify.patch(
     "/api/admin/appointments/status",
     { onRequest: [authenticate] },
@@ -183,14 +204,12 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Rota para atualizar a foto de perfil (Cliente ou Barbeiro)
-  fastify.patch(
-    "/api/users/avatar",
-    { onRequest: [authenticate] },
+  // Rota para testar o envio de WhatsApp isoladamente
+  fastify.post(
+    "/api/send/whatsapp",
     async (request: FastifyRequest, reply: FastifyReply) => {
-      const updateAvatarController = new UpdateAvatarController();
-      return updateAvatarController.handle(request, reply);
+      const sendWhatsAppController = new SendWhatsAppMessageController();
+      return sendWhatsAppController.handle(request, reply);
     }
   );
-
 }

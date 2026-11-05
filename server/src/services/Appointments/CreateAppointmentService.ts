@@ -1,4 +1,5 @@
 import { prisma } from "../../prisma/index.js";
+import { SendWhatsAppMessageService } from "../WhatsApp/SendWhatsAppMessageService.js";
 
 export interface CreateAppointmentProps {
   clientId: string;
@@ -41,11 +42,7 @@ export class CreateAppointmentService {
       throw new Error("Data ou horário fornecido é inválido.");
     }
 
-    // CORREÇÃO DEFINITIVA DO HORÁRIO PASSADO:
-    // Compensa as 3 horas do fuso UTC do servidor para que a comparação com o 'now' 
-    // respeite rigorosamente o horário de Brasília.
     const now = new Date();
-    // Subtrai 3 horas (em milissegundos) do momento atual para nivelar com a extração UTC pura
     const adjustedNowMs = now.getTime() - 3 * 60 * 60 * 1000;
 
     if (appointmentDate.getTime() < adjustedNowMs - 5 * 60 * 1000) {
@@ -55,7 +52,16 @@ export class CreateAppointmentService {
     const client = await prisma.user.findUnique({ where: { id: clientId } });
     if (!client) throw new Error("Cliente não encontrado.");
 
+    // BUSCA O BARBEIRO DIRETAMENTE PELO ID
     const barber = await prisma.user.findUnique({ where: { id: barberId } });
+    
+    console.log("🔍 [DEBUG] Barbeiro encontrado no banco:", barber ? {
+      id: barber.id,
+      name: barber.name,
+      role: barber.role,
+      phone: barber.phone
+    } : "NENHUM BARBEIRO ENCONTRADO COM ESSE ID!");
+
     if (!barber || barber.role !== "BARBER") throw new Error("Barbeiro não encontrado.");
 
     const services = await prisma.service.findMany({
@@ -143,7 +149,8 @@ export class CreateAppointmentService {
       throw new Error("Horário indisponível devido a um bloqueio na agenda do barbeiro.");
     }
 
-    return await prisma.appointment.create({
+    // 1. Cria o agendamento no banco de dados
+    const appointment = await prisma.appointment.create({
       data: {
         clientId,
         barberId,
@@ -157,5 +164,59 @@ export class CreateAppointmentService {
         barber: { select: { id: true, name: true, email: true, phone: true } },
       },
     });
+
+    console.log("🔍 [DEBUG] Agendamento criado com sucesso no banco. ID:", appointment.id);
+
+    // 2. Dispara a notificação via WhatsApp
+    console.log("🔍 [DEBUG] Verificando se o barbeiro tem telefone:", barber.phone);
+
+    if (barber.phone) {
+      const baseUrl = process.env.EVOLUTION_API_URL;
+      const instanceName = process.env.EVOLUTION_INSTANCE_NAME;
+      const apiKey = process.env.EVOLUTION_API_KEY;
+
+      console.log("🔍 [DEBUG] Variáveis Evolution API carregadas:", {
+        baseUrl: baseUrl || "NÃO CONFIGURADA",
+        instanceName: instanceName || "NÃO CONFIGURADA",
+        apiKey: apiKey ? "CONFIGURADA (oculta)" : "NÃO CONFIGURADA"
+      });
+
+      if (baseUrl && instanceName && apiKey) {
+        try {
+          const whatsappService = new SendWhatsAppMessageService();
+
+          const formattedDate = appointmentDate.toLocaleDateString("pt-BR", {
+            timeZone: "UTC",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+          });
+          const formattedTime = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+
+          const message = `🔔 *Novo Agendamento!*\n\nOlá, *${barber.name}*!\nVocê tem um novo cliente agendado.\n\n👤 *Cliente:* ${client.name}\n📅 *Data:* ${formattedDate} às ${formattedTime}\n\nFique atento à sua agenda!`;
+
+          console.log("🔍 [DEBUG] Disparando whatsappService.execute para o número:", barber.phone);
+
+          await whatsappService.execute({
+            phone: barber.phone,
+            message,
+            baseUrl,
+            instanceName,
+            apiKey,
+          });
+
+          console.log(`✅ [WHATSAPP] Mensagem enviada com sucesso para o barbeiro no número: ${barber.phone}`);
+        } catch (err: any) {
+          console.error("❌ [WHATSAPP ERROR] Falha detalhada ao enviar mensagem:", err.message || err);
+        }
+      } else {
+        console.error("❌ [WHATSAPP] Alguma variável de ambiente da Evolution API está faltando no .env do servidor!");
+      }
+    } else {
+      console.warn("⚠️ [WHATSAPP] O campo 'phone' do barbeiro está vazio ou nulo no banco de dados.");
+    }
+
+    console.log("----------------------------------------");
+    return appointment;
   }
 }

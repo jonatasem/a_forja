@@ -2,23 +2,31 @@
 
 import { useState, useEffect } from "react";
 import { useRequireAdmin } from "@/hooks/useAuth";
-import { useServiceServices } from "@/hooks/useServiceService";
-import { useCreateService } from "@/hooks/useCreateService";
+import { useServices } from "@/hooks/useServices";
 import Link from "next/link";
 import Image from "next/image";
 import { 
   Scissors, ArrowLeft, Loader2, Plus, Pencil, Trash2, Clock, CheckCircle2 
 } from "lucide-react";
 import logoImg from "@/assets/logo.png";
-import { ServiceItem } from "@/services/serviceService";
+import { Service } from "@/types/service";
 
 export default function AdminServicesPage() {
   const { loading: authLoading } = useRequireAdmin();
-  const { services, loading: servicesLoading, refetch, updateService, removeService } = useServiceServices();
-  const { createService, loading: creating, error: createError, success, resetState } = useCreateService();
+  const { 
+    services, 
+    loading: servicesLoading, 
+    actionLoading, 
+    error: createError, 
+    success, 
+    refetch, 
+    createService,
+    updateService,
+    removeService 
+  } = useServices();
 
   const [isMounted, setIsMounted] = useState(false);
-  const [editingService, setEditingService] = useState<ServiceItem | null>(null);
+  const [editingService, setEditingService] = useState<Service | null>(null);
 
   // Formulário de Criação
   const [name, setName] = useState("");
@@ -61,7 +69,6 @@ export default function AdminServicesPage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    resetState();
 
     const result = await createService({
       name,
@@ -84,7 +91,7 @@ export default function AdminServicesPage() {
     if (!editingService) return;
     setEditLoading(true);
 
-    const successUpdate = await updateService(editingService.id, {
+    const updated = await updateService(editingService.id, {
       name: editName,
       description: editDescription,
       price: Number(editPrice),
@@ -93,7 +100,7 @@ export default function AdminServicesPage() {
 
     setEditLoading(false);
 
-    if (successUpdate) {
+    if (updated) {
       setEditingService(null);
     } else {
       setEditError("Erro ao atualizar serviço.");
@@ -209,11 +216,11 @@ export default function AdminServicesPage() {
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                disabled={creating}
+                disabled={actionLoading}
                 className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                {creating && <Loader2 className="w-4 h-4 animate-spin" />}
-                {creating ? "A guardar..." : "Salvar Serviço"}
+                {actionLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {actionLoading ? "A guardar..." : "Salvar Serviço"}
               </button>
             </div>
           </form>

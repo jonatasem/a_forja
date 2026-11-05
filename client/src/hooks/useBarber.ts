@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { barberService, type Barber } from "../services/barberService";
+import { barberService } from "../services/barberService";
+import { Barber } from "@/types/barber";
 
 /**
  * Hook customizado para gerenciar a listagem e os estados dos barbeiros.
