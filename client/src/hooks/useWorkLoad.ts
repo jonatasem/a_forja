@@ -7,6 +7,7 @@ import { CreateWorkLoadPayload, ListWorkLoadParams } from "@/types/workLoad";
 export function useWorkLoad(barberId?: string, serviceIds: string[] = []) {
   const [workLoads, setWorkLoads] = useState<any[]>([]);
   const [hours, setHours] = useState<string[]>([]);
+  const [date, setDate] = useState<string>(""); // Estado da data selecionada
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export function useWorkLoad(barberId?: string, serviceIds: string[] = []) {
         return;
       }
 
+      setDate(selectedDate); // Salva a data atual no hook
       setLoading(true);
       try {
         const data = await workLoadService.listWorkLoadService({
@@ -99,6 +101,8 @@ export function useWorkLoad(barberId?: string, serviceIds: string[] = []) {
   return {
     workLoads,
     hours,
+    date,      // <-- Exportando a data para o componente consumir
+    setDate,   // <-- Exportando o setter caso precise alterar externamente
     loading,
     actionLoading,
     error,
