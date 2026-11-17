@@ -73,9 +73,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const signIn = async (phone: string, password: string): Promise<UserProps> => {
     const response = await api.post("/api/auth/login", { phone, password });
     
-    // Supondo que a sua API devolve { token, user: { id, name, role, phone, email, avatar, ... } } 
-    // ou se devolver direto na raiz, ajuste conforme o seu backend. 
-    // Vamos garantir que se a API devolver um objeto 'user' ou espalhar os dados, ele capture tudo:
     const token = response.data.token;
     const userData: UserProps = response.data.user || {
       id: response.data.id,

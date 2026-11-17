@@ -42,7 +42,6 @@ export default function WorkLoadPage() {
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
       
-      {/* HEADER */}
       <header className="bg-[#0c0c0e] border-b border-amber-500/20 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link href="/" className="text-zinc-400 hover:text-white transition-colors">
@@ -59,7 +58,6 @@ export default function WorkLoadPage() {
         </button>
       </header>
 
-      {/* CONTEÚDO */}
       <main className="max-w-4xl mx-auto px-6 py-10 space-y-6">
         <div>
           <h1 className="text-2xl font-serif font-bold text-white flex items-center gap-2">
@@ -111,7 +109,6 @@ export default function WorkLoadPage() {
         </div>
       </main>
 
-      {/* MODAL DE CADASTRAR NOVO HORÁRIO */}
       {isModalOpen && user?.id && (
         <NewWorkLoadModal 
           isOpen={isModalOpen}

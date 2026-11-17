@@ -1,6 +1,6 @@
 'use client';
 
-import React from "react";
+import React, { useState } from "react";
 import { useLogin } from "@/hooks/useLogin";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,15 +20,28 @@ export default function LoginPage() {
     handleBackToStep1,
   } = useLogin();
 
+  // Estado para garantir que o ping para acordar o Render seja disparado apenas uma vez
+  const [hasWokenUp, setHasWokenUp] = useState(false);
+
+  const wakeUpServer = () => {
+    if (hasWokenUp) return;
+    setHasWokenUp(true);
+
+    // Substitua pela URL da sua API no Render (ou use um endpoint leve como /health)
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://a-forja.onrender.com";
+    
+    fetch(apiUrl, { method: 'GET', mode: 'no-cors' }).catch(() => {
+      // Ignora erros de rede propositalmente, o objetivo é apenas acordar o container
+    });
+  };
+
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-[#09090b] p-4 sm:p-6 overflow-hidden">
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-amber-600/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
 
       <div className="relative w-full max-w-4xl rounded-3xl bg-[#121215] border border-amber-500/20 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 backdrop-blur-md">
-        
-        {/* Lado esquerdo (Logo e Banner) */}
-        <div className="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
+        <div className="hidden md:flex flex-col justify-between p-10 bg-linear-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
           <div className="absolute inset-0 bg-amber-500/5 blur-2xl pointer-events-none" />
           
           <div className="relative z-10 my-auto text-center flex flex-col items-center">
@@ -45,8 +58,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Lado direito (Formulários) */}
-        <div className="w-full max-w-[400px] mx-auto p-5 sm:p-10 flex flex-col justify-center">
+        <div className="w-full max-w-100 mx-auto p-5 sm:p-10 flex flex-col justify-center">
           <div className="md:hidden mb-6 flex flex-col items-center text-center">
             <Image src="/logo.png" width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo" priority />
           </div>
@@ -79,9 +91,12 @@ export default function LoginPage() {
                   inputMode="numeric"
                   required
                   autoFocus
-                  placeholder="(00) 00000-0000"
+                  placeholder="55 18 00000 0000"
                   value={numberPhone}
-                  onChange={(e) => setNumberPhone(e.target.value)}
+                  onChange={(e) => {
+                    wakeUpServer(); // Acorda o Render ao digitar o primeiro caractere
+                    setNumberPhone(e.target.value);
+                  }}
                   disabled={isSubmitting}
                   className="w-full rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all shadow-inner disabled:opacity-50"
                 />
@@ -90,7 +105,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || !numberPhone.trim()}
-                className="w-full mt-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="w-full mt-2 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 {isSubmitting ? "Verificando..." : "Avançar"}
               </button>
@@ -98,7 +113,7 @@ export default function LoginPage() {
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="flex items-center justify-between rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-2.5">
-                <span className="text-xs text-zinc-400 truncate max-w-[180px]">
+                <span className="text-xs text-zinc-400 truncate max-w-45">
                   {numberPhone}
                 </span>
                 <button
@@ -121,7 +136,10 @@ export default function LoginPage() {
                   autoFocus
                   placeholder="••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    wakeUpServer();
+                    setPassword(e.target.value);
+                  }}
                   disabled={isSubmitting}
                   className="w-full rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all shadow-inner disabled:opacity-50"
                 />
@@ -130,7 +148,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || !password.trim()}
-                className="w-full mt-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+                className="w-full mt-2 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
               >
                 {isSubmitting ? "Entrando..." : "Entrar no Sistema"}
               </button>

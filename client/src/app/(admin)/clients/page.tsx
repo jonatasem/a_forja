@@ -40,8 +40,6 @@ export default function AdminClientsPage() {
 
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
-      
-      {/* HEADER */}
       <header className="bg-[#0c0c0e] border-b border-amber-500/20 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Image src={logoImg} alt="A Forja" width={120} height={45} className="h-10 w-auto object-contain" />
@@ -58,7 +56,6 @@ export default function AdminClientsPage() {
         </Link>
       </header>
 
-      {/* CONTEÚDO PRINCIPAL */}
       <main className="max-w-7xl mx-auto px-6 py-10 space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -68,7 +65,6 @@ export default function AdminClientsPage() {
             <p className="text-xs text-zinc-400 mt-1">Consulte todos os clientes registados na plataforma.</p>
           </div>
 
-          {/* Barra de Pesquisa */}
           <div className="relative w-full md:w-80">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
             <input 
@@ -81,7 +77,6 @@ export default function AdminClientsPage() {
           </div>
         </div>
 
-        {/* LISTAGEM DE CLIENTES EM GRID */}
         {filteredClients.length === 0 ? (
           <div className="p-12 rounded-2xl bg-[#121215] border border-zinc-800 text-center space-y-3">
             <Users className="w-10 h-10 text-zinc-600 mx-auto" />
@@ -96,7 +91,7 @@ export default function AdminClientsPage() {
               >
                 <div className="flex items-start gap-4">
                   {/* Foto do Avatar com Fallback */}
-                  <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-700 flex-shrink-0 flex items-center justify-center">
+                  <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-700 shrink-0 flex items-center justify-center">
                     {client.avatar ? (
                       <Image 
                         src={client.avatar} 
@@ -119,11 +114,11 @@ export default function AdminClientsPage() {
 
                 <div className="space-y-2 border-t border-zinc-800/80 pt-4 text-xs">
                   <div className="flex items-center gap-2 text-zinc-300">
-                    <Mail className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                    <Mail className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span className="truncate">{client.email}</span>
                   </div>
                   <div className="flex items-center gap-2 text-zinc-300">
-                    <Phone className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
+                    <Phone className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                     <span>{client.phone || "Telemóvel não informado"}</span>
                   </div>
                 </div>

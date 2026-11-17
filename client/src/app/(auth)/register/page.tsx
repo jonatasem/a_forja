@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCreateUser } from "@/hooks/useUser"; // Ajuste o caminho se necessário
+import { useCreateUser } from "@/hooks/useUser";
 import Image from "next/image";
 import Link from "next/link";
 import logoImg from "@/assets/logo.png";
@@ -18,6 +18,22 @@ export default function RegisterPage() {
   
   const [successMessage, setSuccessMessage] = useState("");
   const [localError, setLocalError] = useState("");
+  const [hasWokenUp, setHasWokenUp] = useState(false);
+
+  const wakeUpServer = () => {
+    if (hasWokenUp) return;
+    setHasWokenUp(true);
+
+    const apiUrlExists = process.env.NEXT_PUBLIC_API_URL;
+
+    if(!apiUrlExists){
+      throw new Error("Informe a URL do backend");
+    };
+
+    const apiUrl = apiUrlExists;
+    
+    fetch(apiUrl, { method: 'GET', mode: 'no-cors' }).catch(() => {});
+  };
 
   const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -39,21 +55,17 @@ export default function RegisterPage() {
     }
   };
 
-  // Exibe o erro vindo do hook ou local
   const displayError = localError || hookError;
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-[#09090b] p-4 sm:p-6 overflow-hidden">
       
-      {/* Efeitos de luz de fundo */}
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-amber-600/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
 
-      {/* Card Principal */}
       <div className="relative w-full max-w-4xl rounded-3xl bg-[#121215] border border-amber-500/25 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 backdrop-blur-md">
         
-        {/* COLUNA DA ESQUERDA (Desktop - Apresentação) */}
-        <div className="hidden md:flex flex-col justify-between p-10 bg-gradient-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
+        <div className="hidden md:flex flex-col justify-between p-10 bg-linear-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
           <div className="absolute inset-0 bg-amber-500/5 blur-2xl pointer-events-none" />
           
           <div className="relative z-10 my-auto text-center flex flex-col items-center">
@@ -70,10 +82,8 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        {/* COLUNA DA DIREITA / MOBILE (Formulário de Registo) */}
-        <div className="w-full max-w-[420px] mx-auto p-5 sm:p-10 flex flex-col justify-center">
+        <div className="w-full max-w-105 mx-auto p-5 sm:p-10 flex flex-col justify-center">
           
-          {/* Logo Mobile */}
           <div className="md:hidden mb-6 flex flex-col items-center text-center">
             <Image src={logoImg} width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo A Forja" />
           </div>
@@ -87,24 +97,20 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          {/* Exibição de Alertas de Erro */}
           {displayError && (
             <div className="mb-5 rounded-xl bg-red-500/10 border border-red-500/20 p-3.5 text-xs text-red-400 text-center font-medium">
               {displayError}
             </div>
           )}
 
-          {/* Exibição de Alertas de Sucesso */}
           {successMessage && (
             <div className="mb-5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-3.5 text-xs text-emerald-400 text-center font-medium">
               {successMessage}
             </div>
           )}
 
-          {/* Formulário de Cadastro */}
           <form onSubmit={onSubmit} className="space-y-4">
             
-            {/* Nome */}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-amber-500/90 mb-1.5">
                 Nome Completo
@@ -114,13 +120,15 @@ export default function RegisterPage() {
                 required
                 placeholder="Insira o seu nome"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  wakeUpServer();
+                  setName(e.target.value);
+                }}
                 disabled={loading}
                 className="w-full rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all shadow-inner disabled:opacity-50"
               />
             </div>
 
-            {/* Telefone */}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-amber-500/90 mb-1.5">
                 Número do Telefone
@@ -129,7 +137,7 @@ export default function RegisterPage() {
                 type="text"
                 inputMode="numeric"
                 required
-                placeholder="(00) 00000-0000"
+                placeholder="55 18 00000 0000"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 disabled={loading}
@@ -137,7 +145,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Email */}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-amber-500/90 mb-1.5">
                 E-mail
@@ -153,7 +160,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Senha */}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-amber-500/90 mb-1.5">
                 Senha (mínimo 6 caracteres)
@@ -172,13 +178,12 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
+              className="w-full mt-2 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 px-4 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-lg shadow-amber-950/40 hover:from-amber-500 hover:to-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               {loading ? "A criar conta..." : "Registar Conta"}
             </button>
           </form>
 
-          {/* Link para voltar ao Login */}
           <div className="mt-6 text-center">
             <p className="text-xs text-zinc-400">
               Já tem uma conta?{" "}

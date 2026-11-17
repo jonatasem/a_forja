@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRequireClient } from "@/hooks/useAuth";
 import Image from "next/image";
+import Link from "next/link";
 import { 
   Calendar, 
   X, 
@@ -16,9 +17,12 @@ import {
   ShieldCheck,
   Award,
   Users,
-  LogOut
+  LogOut,
+  ChevronDown,
+  User as UserIcon,
+  BookmarkCheck
 } from "lucide-react";
-import logoImg from "@/assets/logo.png";
+import logoImg from "@/assets/corveloni-a-forja.png";
 import heroImg from "@/assets/heroa.png";
 import { NewAppointment } from "@/components/NewAppointment";
 
@@ -27,6 +31,7 @@ export default function DashboardPage() {
 
   const [isMounted, setIsMounted] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -35,10 +40,10 @@ export default function DashboardPage() {
     setIsMounted(true);
   }, []);
 
-  // Efeito para mudar o fundo da navbar ao rolar
+  // Efeito para mudar o fundo da navbar ao rolar (com blur moderno)
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
+      setIsScrolled(window.scrollY > 20);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
@@ -86,120 +91,167 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
-      
-      {/* HEADER / NAVBAR FIXA */}
-      <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled 
-          ? "bg-[#0c0c0e]/90 backdrop-blur-md border-b border-amber-500/20 shadow-2xl shadow-black/80" 
-          : "bg-transparent"
-      }`}>
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-20">
-             
-          <a href="#home" className="flex items-center gap-3 group">
+
+      <nav
+        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+          isScrolled
+            ? "bg-[#070708]/85 backdrop-blur-xl border-b border-amber-500/10 shadow-lg shadow-amber-950/20 py-3"
+            : "bg-transparent py-5"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+          
+          <Link href="#home" className="flex items-center gap-3 group">
             <Image 
               src={logoImg} 
               alt="Corvelloni A Forja" 
-              width={160}
-              height={60}
-              className="h-14 md:h-16 w-auto object-contain transition-transform group-hover:scale-105" 
+              width={150}
+              height={50}
+              className="h-12 md:h-14 w-auto object-contain transition-transform group-hover:scale-105" 
             />
-          </a>
+          </Link>
 
-          {/* NAVEGAÇÃO DESKTOP */}
-          <nav className="hidden lg:flex items-center gap-8 text-xs font-semibold uppercase tracking-widest text-zinc-300">
-            <a href="#home" className="hover:text-amber-400 transition-colors">Início</a>
-            <a href="/perfil" className="hover:text-amber-400 transition-colors">Meu Perfil</a>
-            <a href="/history" className="hover:text-amber-400 transition-colors">Meus Agendamentos</a>
-          </nav>
+          <div className="hidden md:flex items-center gap-8 text-sm font-semibold text-zinc-300">
+            <Link href="#servicos" className="hover:text-amber-400 transition-colors">
+              Serviços
+            </Link>
+            <Link href="#sobre" className="hover:text-amber-400 transition-colors">
+              Sobre
+            </Link>
 
-          {/* PERFIL HEADER (DESKTOP) */}
-          <div className="hidden lg:flex items-center gap-4">
-            <button
-              onClick={handleOpenAppointment}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-xs tracking-wider uppercase transition-all shadow-lg shadow-amber-950/50 hover:shadow-amber-500/20 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-            >
-              Agendar Agora
-            </button>
-
-            {user && (
-              <div className="flex items-center gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl px-3 py-1.5">
-                <div className="text-left">
-                  <p className="text-[10px] text-zinc-400 uppercase tracking-wider">Logado como</p>
-                  <p className="text-xs font-bold text-amber-400">{user.name}</p>
+            <div className="relative">
+              <div 
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center gap-2.5 group cursor-pointer bg-zinc-900/80 border border-amber-500/20 hover:border-amber-400/50 py-1.5 px-3 rounded-2xl transition-all"
+              >
+                <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-xs">
+                  {user?.name ? user.name.charAt(0).toUpperCase() : <UserIcon size={14} />}
                 </div>
-                <button
-                  onClick={signOut}
-                  title="Sair"
-                  className="p-1.5 text-zinc-400 hover:text-red-400 transition-colors cursor-pointer border-l border-zinc-800 pl-3"
+                <div className="text-left hidden lg:block">
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-wider">Contact</p>
+                  <p className="text-xs font-bold text-amber-400 truncate max-w-25">{user?.name || "Cliente"}</p>
+                </div>
+                <ChevronDown 
+                  size={14} 
+                  className={`text-amber-400 transition-transform duration-300 ${
+                    isDropdownOpen ? "rotate-180" : "group-hover:translate-y-0.5"
+                  }`} 
+                />
+              </div>
+
+              <div
+                className={`absolute right-0 mt-3 w-56 rounded-2xl bg-[#0b0b0e]/95 backdrop-blur-xl border border-amber-500/20 shadow-xl shadow-black/80 p-2 flex flex-col gap-1 transition-all duration-300 origin-top-right ${
+                  isDropdownOpen
+                    ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
+                    : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
+                }`}
+              >
+                <div className="px-3 py-2 border-b border-zinc-800/80 mb-1">
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-wider">Logado como</p>
+                  <p className="text-xs font-bold text-white truncate">{user?.name}</p>
+                </div>
+
+                <Link
+                  href="/perfil"
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors text-xs font-medium"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <UserIcon size={15} className="text-amber-400" />
+                  <span>Meu Perfil</span>
+                </Link>
+
+                <Link
+                  href="/history"
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors text-xs font-medium"
+                >
+                  <BookmarkCheck size={15} className="text-amber-400" />
+                  <span>Meus Agendamentos</span>
+                </Link>
+
+                <div className="h-px bg-zinc-800/80 my-1" />
+
+                <button
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    signOut();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer text-left"
+                >
+                  <LogOut size={15} />
+                  <span>Sair da Conta</span>
                 </button>
               </div>
-            )}
+            </div>
           </div>
 
-          {/* BOTÃO MOBILE */}
           <button
+            className="md:hidden p-2 text-zinc-300 hover:text-white bg-zinc-900/80 border border-zinc-800 rounded-xl cursor-pointer"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="lg:hidden p-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-amber-400 transition-colors cursor-pointer"
-            aria-label="Menu"
           >
-            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-      </header>
 
-      {/* MENU MOBILE EXPANDIDO */}
-      {isMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-20 bg-[#0d0e11]/95 backdrop-blur-xl border-b border-amber-500/20 p-6 flex flex-col gap-4 text-center text-xs uppercase tracking-wider z-40 shadow-2xl animate-in slide-in-from-top-2">
-          {user && (
-            <div className="py-2 border-b border-zinc-800 text-amber-400 font-bold">
-              Olá, {user.name}
-            </div>
-          )}
-          <a href="#home" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">Início</a>
-          <a href="/perfil" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">Meu Perfil</a>
-          <a href="/history" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">Meus Agendamentos</a>
-          <button 
-            onClick={() => {
-              setIsMenuOpen(false);
-              handleOpenAppointment();
-            }}
-            className="mt-2 w-full py-3.5 bg-gradient-to-r from-amber-600 to-amber-700 text-white font-bold uppercase rounded-xl shadow-lg shadow-amber-950/50 cursor-pointer"
-          >
-            Agendar Horário
-          </button>
-
-          {user && (
+        {isMenuOpen && (
+          <div className="md:hidden bg-[#0a0a0d]/95 backdrop-blur-2xl border-b border-amber-500/20 p-6 flex flex-col gap-3 text-sm font-medium animate-in slide-in-from-top-4 shadow-2xl">
+            {user && (
+              <div className="py-2 border-b border-zinc-800 text-amber-400 font-bold text-xs uppercase tracking-wider">
+                Olá, {user.name}
+              </div>
+            )}
+            <Link href="#servicos" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">
+              Serviços
+            </Link>
+            <Link href="#sobre" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">
+              Sobre a Barbearia
+            </Link>
+            <Link href="/perfil" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">
+              Meu Perfil
+            </Link>
+            <Link href="/history" onClick={() => setIsMenuOpen(false)} className="py-2 text-zinc-300 hover:text-amber-400">
+              Meus Agendamentos
+            </Link>
+            
             <button 
               onClick={() => {
                 setIsMenuOpen(false);
-                signOut();
+                handleOpenAppointment();
               }}
-              className="w-full py-3 bg-zinc-900 border border-zinc-800 text-red-400 font-bold uppercase rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+              className="mt-2 w-full py-3.5 bg-linear-to-r from-amber-600 to-amber-700 text-white font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-amber-950/50 cursor-pointer text-xs"
             >
-              <LogOut className="w-4 h-4" />
-              Sair da Conta
+              Agendar Horário
             </button>
-          )}
-        </div>
-      )}
 
-      {/* HERO SECTION */}
-      <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden pt-24 pb-16">
+            {user && (
+              <button 
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  signOut();
+                }}
+                className="w-full py-3 bg-zinc-900 border border-zinc-800 text-red-400 font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 cursor-pointer text-xs"
+              >
+                <LogOut size={16} />
+                Sair da Conta
+              </button>
+            )}
+          </div>
+        )}
+      </nav>
+      
+      <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-16">
         <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-30 scale-105"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-35 scale-105"
           style={{ backgroundImage: `url(${heroImg.src})` }}
         />
         
-        <div className="absolute inset-0 bg-gradient-to-r from-[#070708] via-[#070708]/80 to-transparent z-0" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070708] via-transparent to-[#070708]/70 z-0" />
+        <div className="absolute inset-0 bg-linear-to-r from-[#070708] via-[#070708]/80 to-transparent z-0" />
+        <div className="absolute inset-0 bg-linear-to-t from-[#070708] via-transparent to-[#070708]/70 z-0" />
         <div className="absolute top-1/4 -left-32 h-96 w-96 rounded-full bg-amber-600/15 blur-[120px] pointer-events-none" />
         <div className="absolute bottom-1/4 right-0 h-96 w-96 rounded-full bg-amber-700/10 blur-[120px] pointer-events-none" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
           <div className="max-w-3xl space-y-8">
-            
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 backdrop-blur-md">
               <ShieldCheck className="w-4 h-4 text-amber-400" />
               <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-400">
@@ -209,7 +261,7 @@ export default function DashboardPage() {
             
             <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif font-extrabold leading-[1.08] tracking-tight text-white">
               ONDE O SEU ESTILO <br />
-              <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent italic font-normal">
+              <span className="bg-linear-to-r from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent italic font-normal">
                 É FORJADO
               </span>
             </h1>
@@ -227,7 +279,7 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row gap-4 pt-2">
               <button 
                 onClick={handleOpenAppointment}
-                className="px-8 py-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-xl shadow-amber-950/50 hover:shadow-amber-500/20 text-center flex items-center justify-center gap-2 group cursor-pointer"
+                className="px-8 py-4 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-xs uppercase tracking-widest transition-all shadow-xl shadow-amber-950/50 hover:shadow-amber-500/20 text-center flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>Agendar Horário</span>
                 <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -260,11 +312,9 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* SOBRE NÓS / A FORJA */}
       <section id="sobre" className="py-24 bg-[#09090b] border-t border-zinc-900 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            
             <div className="relative">
               <div className="aspect-4/3 rounded-3xl overflow-hidden border border-amber-500/20 shadow-2xl relative bg-zinc-900">
                 <img 
@@ -272,8 +322,7 @@ export default function DashboardPage() {
                   alt="Ambiente da Barbearia" 
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 p-4 rounded-2xl bg-[#121215]/90 backdrop-blur-md border border-amber-500/20">
                   <p className="text-xs font-bold text-amber-400 uppercase tracking-wider">O Conceito A Forja</p>
                   <p className="text-xs text-zinc-300 mt-1">Técnicas clássicas combinadas com a sofisticação moderna.</p>
@@ -313,7 +362,6 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* SERVIÇOS & PREÇOS */}
       <section id="servicos" className="py-24 bg-[#070708] relative border-t border-zinc-900">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16 space-y-3">
@@ -362,8 +410,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
-
-      {/* GALERIA INSTAGRAM */}
+      
       <section id="galeria" className="py-24 bg-[#09090b] border-t border-zinc-900">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16 space-y-3">
@@ -398,8 +445,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
-
-      {/* AVALIAÇÕES */}
+      
       <section id="avaliacoes" className="py-24 bg-[#070708] border-t border-zinc-900">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16 space-y-3">
@@ -433,11 +479,10 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
-
-      {/* CHAMADA FINAL DE AGENDAMENTO */}
-      <section id="agendamento" className="py-20 bg-gradient-to-b from-[#09090b] to-[#070708] border-t border-zinc-900 relative">
+      
+      <section id="agendamento" className="py-20 bg-linear-to-b from-[#09090b] to-[#070708] border-t border-zinc-900 relative">
         <div className="max-w-5xl mx-auto px-6">
-          <div className="rounded-3xl bg-gradient-to-r from-[#18181c] via-[#121215] to-[#18181c] p-8 md:p-12 border border-amber-500/30 shadow-2xl text-center space-y-6 relative overflow-hidden">
+          <div className="rounded-3xl bg-linear-to-r from-[#18181c] via-[#121215] to-[#18181c] p-8 md:p-12 border border-amber-500/30 shadow-2xl text-center space-y-6 relative overflow-hidden">
             
             <div className="absolute -top-24 -right-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
             
@@ -456,15 +501,14 @@ export default function DashboardPage() {
 
             <button
               onClick={handleOpenAppointment}
-              className="px-10 py-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white font-bold text-xs uppercase tracking-widest hover:from-amber-500 hover:to-amber-600 transition-all shadow-xl shadow-amber-950/50 hover:scale-105 cursor-pointer"
+              className="px-10 py-4 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 text-white font-bold text-xs uppercase tracking-widest hover:from-amber-500 hover:to-amber-600 transition-all shadow-xl shadow-amber-950/50 hover:scale-105 cursor-pointer"
             >
               Agendar Horário Agora
             </button>
           </div>
         </div>
       </section>
-
-      {/* RODAPÉ & INFORMAÇÕES DE CONTATO */}
+      
       <footer id="contato" className="border-t border-zinc-900 bg-[#050506] text-zinc-400 text-xs py-12">
         <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-3 gap-8">
           
@@ -499,7 +543,6 @@ export default function DashboardPage() {
         </div>
       </footer>
 
-      {/* COMPONENTE MODAL DE AGENDAMENTO */}
       <NewAppointment 
         isOpen={isAppointmentOpen} 
         onClose={handleCloseAppointment} 
@@ -509,4 +552,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

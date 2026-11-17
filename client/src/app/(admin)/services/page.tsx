@@ -114,8 +114,6 @@ export default function AdminServicesPage() {
 
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
-      
-      {/* HEADER */}
       <header className="bg-[#0c0c0e] border-b border-amber-500/20 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Image src={logoImg} alt="A Forja" width={120} height={45} className="h-10 w-auto object-contain" />
@@ -132,7 +130,6 @@ export default function AdminServicesPage() {
         </Link>
       </header>
 
-      {/* CONTEÚDO PRINCIPAL */}
       <main className="max-w-7xl mx-auto px-6 py-10 space-y-10">
         <div>
           <h1 className="text-2xl font-serif font-bold text-white flex items-center gap-2">
@@ -141,7 +138,6 @@ export default function AdminServicesPage() {
           <p className="text-xs text-zinc-400 mt-1">Cadastre novos serviços ou gerencie os itens existentes no catálogo.</p>
         </div>
 
-        {/* SEÇÃO: CADASTRAR NOVO SERVIÇO */}
         <div className="p-6 rounded-3xl bg-[#121215] border border-zinc-800 space-y-5">
           <h2 className="text-sm font-serif font-bold uppercase tracking-wider text-amber-500 flex items-center gap-2">
             <Plus className="w-4 h-4" /> Cadastrar Novo Serviço
@@ -226,7 +222,6 @@ export default function AdminServicesPage() {
           </form>
         </div>
 
-        {/* SEÇÃO: EDIÇÃO DE SERVIÇO SELECIONADO */}
         {editingService && (
           <div className="p-6 rounded-3xl bg-[#121215] border border-amber-500/40 space-y-5 shadow-xl relative animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
@@ -318,7 +313,6 @@ export default function AdminServicesPage() {
           </div>
         )}
 
-        {/* SEÇÃO: LISTAGEM DE SERVIÇOS */}
         <div className="space-y-4">
           <h2 className="text-sm font-serif font-bold uppercase tracking-wider text-zinc-300">
             Serviços Cadastrados ({services.length})

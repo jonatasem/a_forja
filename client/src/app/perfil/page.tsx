@@ -27,8 +27,6 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
-      
-      {/* HEADER */}
       <header className="fixed top-0 left-0 right-0 z-50 bg-[#0c0c0e]/90 backdrop-blur-md border-b border-amber-500/20">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between h-20">
           <Link href="/client" className="flex items-center gap-3 group">
@@ -50,7 +48,6 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      {/* CONTEÚDO PRINCIPAL */}
       <main className="max-w-3xl mx-auto px-6 pt-32 pb-20">
         <div className="rounded-3xl bg-[#121215] border border-zinc-800/80 p-8 shadow-2xl relative overflow-hidden">
           
@@ -74,7 +71,6 @@ export default function ProfilePage() {
 
           <div className="flex flex-col md:flex-row items-center gap-8">
             
-            {/* AVATAR COM UPLOAD */}
             <div className="relative group">
               <div className="w-32 h-32 rounded-2xl overflow-hidden border-2 border-amber-500/40 bg-zinc-900 shadow-xl relative">
                 {profile.avatar ? (
@@ -115,7 +111,6 @@ export default function ProfilePage() {
               </label>
             </div>
 
-            {/* DADOS DO USUÁRIO */}
             <div className="flex-1 space-y-4 w-full">
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Nome Completo</p>

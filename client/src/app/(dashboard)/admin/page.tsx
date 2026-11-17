@@ -9,9 +9,10 @@ import { useClients } from "@/hooks/useClients";
 import { Appointment, AppointmentStatus } from "@/services/appointmentService";
 import Image from "next/image";
 import { 
-  LogOut, Calendar, Users, Scissors, Loader2, Plus, X, History, Ban, Clock 
+  LogOut, Calendar, Users, Scissors, Plus, X, History, Ban, Clock, 
+  ChevronDown, User as UserIcon, Menu 
 } from "lucide-react";
-import logoImg from "@/assets/logo.png";
+import logoImg from "@/assets/corveloni-a-forja.png";
 import { NewServiceModal } from "@/components/admin/NewServiceModal";
 import NewTimeOff from "@/components/admin/NewTimeOff";
 import { NewWorkLoadModal } from "@/components/admin/NewWorkLoadModal";
@@ -32,10 +33,12 @@ export default function AdminDashboardPage() {
     refetch: refetchServices 
   } = useServices();
 
-  // Hook para buscar os clientes cadastrados
   const { clients, loading: clientsLoading } = useClients();
 
   const [isMounted, setIsMounted] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   // Estados de Modais
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
@@ -43,24 +46,42 @@ export default function AdminDashboardPage() {
   const [isWorkLoadModalOpen, setIsWorkLoadModalOpen] = useState(false);
   const [selectedClientHistory, setSelectedClientHistory] = useState<{ name: string; appointments: Appointment[] } | null>(null);
 
+  // Estado para garantir que o ping para acordar o Render seja disparado apenas uma vez
+  const [hasWokenUp, setHasWokenUp] = useState(false);
+
+  const wakeUpServer = () => {
+    if (hasWokenUp) return;
+    setHasWokenUp(true);
+
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://a-forja.onrender.com";
+    fetch(apiUrl, { method: 'GET', mode: 'no-cors' }).catch(() => {});
+  };
+
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // Busca os agendamentos ao carregar utilizando o hook
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   useEffect(() => {
     if (!authLoading && isMounted) {
       fetchAppointments();
     }
   }, [authLoading, isMounted, fetchAppointments]);
 
-  // Handler unificado para alterar status
   const handleUpdateStatus = async (appointmentId: string, status: AppointmentStatus) => {
+    wakeUpServer();
     await updateAppointmentStatus({ appointmentId, status });
   };
 
-  // Abrir histórico do cliente ao clicar no nome
   const handleOpenClientHistory = (clientName: string, clientId: string) => {
+    wakeUpServer();
     const clientApps = appointments.filter(app => app.clientId === clientId);
     setSelectedClientHistory({ name: clientName, appointments: clientApps });
   };
@@ -68,75 +89,194 @@ export default function AdminDashboardPage() {
   if (!isMounted || authLoading || appointmentsLoading || servicesLoading || clientsLoading) {
     return (
       <div className="min-h-screen bg-[#070708] text-white flex flex-col items-center justify-center space-y-3">
-        <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
-        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest">
+        <div className="w-8 h-8 border-3 border-amber-500 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-semibold text-zinc-400 uppercase tracking-widest animate-pulse">
           A carregar painel administrativo...
         </p>
       </div>
     );
   }
 
-  // Estatísticas rápidas
   const todayStr = new Date().toISOString().split('T')[0];
   const todayAppointments = appointments.filter(app => app.date.startsWith(todayStr));
   const activeServicesCount = services.filter(s => s.active).length;
-  
   const totalClientsCount = clients.length;
 
   return (
-    <div className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black">
-      
-      {/* HEADER DO ADMIN */}
-      <header className="bg-[#0c0c0e] border-b border-amber-500/20 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Image src={logoImg} alt="A Forja" width={120} height={45} className="h-10 w-auto object-contain" />
-          <span className="px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-[10px] font-bold text-amber-400 uppercase tracking-wider">
-            Painel do Barbeiro / Admin
-          </span>
-        </div>
+    <div 
+      onMouseMove={wakeUpServer} 
+      onClick={wakeUpServer} 
+      className="min-h-screen bg-[#070708] text-white font-sans selection:bg-amber-500 selection:text-black"
+    >
 
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => setIsWorkLoadModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
-          >
-            <Clock className="w-4 h-4 text-amber-500" /> Novo Horário
-          </button>
+      <nav
+        className={`fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
+          isScrolled
+            ? "bg-[#070708]/85 backdrop-blur-xl border-b border-amber-500/10 shadow-lg shadow-amber-950/20 py-3"
+            : "bg-transparent py-5"
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
+          
+          <div className="flex items-center gap-3 group">
+            <Image 
+              src={logoImg} 
+              alt="Corvelloni A Forja" 
+              width={150}
+              height={50}
+              className="h-10 md:h-12 w-auto object-contain transition-transform group-hover:scale-105" 
+            />
+            <span className="hidden sm:inline-block px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+              Painel Admin
+            </span>
+          </div> 
 
-          <button
-            onClick={() => setIsTimeOffModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
-          >
-            <Ban className="w-4 h-4 text-amber-500" /> Cadastrar Folga
-          </button>
+          <div className="hidden md:flex items-center gap-4">
+            <button
+              onClick={() => { wakeUpServer(); setIsWorkLoadModalOpen(true); }}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
+            >
+              <Clock className="w-4 h-4 text-amber-500" /> Horário
+            </button>
 
-          <button
-            onClick={() => setIsServiceModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-black hover:bg-amber-400 text-xs font-bold uppercase transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Novo Serviço
-          </button>
+            <button
+              onClick={() => { wakeUpServer(); setIsTimeOffModalOpen(true); }}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase transition-colors cursor-pointer"
+            >
+              <Ban className="w-4 h-4 text-amber-500" /> Folga
+            </button>
 
-          <div className="text-right hidden sm:block">
-            <p className="text-xs font-bold text-white">{user?.name}</p>
-            <p className="text-[10px] text-amber-400 uppercase">{user?.role}</p>
+            <button
+              onClick={() => { wakeUpServer(); setIsServiceModalOpen(true); }}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold uppercase transition-all shadow-md shadow-amber-950/30 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Serviço
+            </button>
+
+            <div className="relative ml-2">
+              <div 
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center gap-2.5 group cursor-pointer bg-zinc-900/80 border border-amber-500/20 hover:border-amber-400/50 py-1.5 px-3 rounded-2xl transition-all"
+              >
+                <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-xs">
+                  {user?.name ? user.name.charAt(0).toUpperCase() : <UserIcon size={14} />}
+                </div>
+                <div className="text-left hidden lg:block">
+                  <p className="text-[10px] text-zinc-400 uppercase tracking-wider">{user?.role || "Admin"}</p>
+                  <p className="text-xs font-bold text-amber-400 truncate max-w-25">{user?.name || "Administrador"}</p>
+                </div>
+                <ChevronDown 
+                  size={14} 
+                  className={`text-amber-400 transition-transform duration-300 ${
+                    isDropdownOpen ? "rotate-180" : "group-hover:translate-y-0.5"
+                  }`} 
+                />
+              </div>
+
+              <div
+                className={`absolute right-0 mt-3 w-56 rounded-2xl bg-[#0b0b0e]/95 backdrop-blur-xl border border-amber-500/20 shadow-xl shadow-black/80 p-2 flex flex-col gap-1 transition-all duration-300 origin-top-right ${
+                  isDropdownOpen
+                    ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
+                    : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
+                }`}
+              >
+                <div className="px-3 py-2 border-b border-zinc-800/80 mb-1">
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-wider">Sessão Ativa</p>
+                  <p className="text-xs font-bold text-white truncate">{user?.name}</p>
+                </div>
+
+                <Link
+                  href="/perfil"
+                  onClick={() => setIsDropdownOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-zinc-300 hover:text-white hover:bg-zinc-900 transition-colors text-xs font-medium"
+                >
+                  <UserIcon size={15} className="text-amber-400" />
+                  <span>Meu Perfil</span>
+                </Link>
+
+                <div className="h-px bg-zinc-800/80 my-1" />
+
+                <button
+                  onClick={() => {
+                    setIsDropdownOpen(false);
+                    signOut();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-xs font-medium cursor-pointer text-left"
+                >
+                  <LogOut size={15} />
+                  <span>Sair da Conta</span>
+                </button>
+              </div>
+            </div>
           </div>
+
           <button
-            onClick={signOut}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 text-xs font-bold uppercase transition-colors cursor-pointer"
+            className="md:hidden p-2 text-zinc-300 hover:text-white bg-zinc-900/80 border border-zinc-800 rounded-xl cursor-pointer"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
-            <LogOut className="w-4 h-4" /> Sair
+            {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-10 space-y-8">
+        {isMenuOpen && (
+          <div className="md:hidden bg-[#0a0a0d]/95 backdrop-blur-2xl border-b border-amber-500/20 p-6 flex flex-col gap-3 text-sm font-medium animate-in slide-in-from-top-4 shadow-2xl">
+            {user && (
+              <div className="py-2 border-b border-zinc-800 text-amber-400 font-bold text-xs uppercase tracking-wider">
+                Admin: {user.name}
+              </div>
+            )}
+            
+            <button
+              onClick={() => { setIsMenuOpen(false); wakeUpServer(); setIsWorkLoadModalOpen(true); }}
+              className="w-full py-3 bg-zinc-900 border border-zinc-800 text-amber-400 font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 cursor-pointer text-xs"
+            >
+              <Clock size={16} /> Novo Horário
+            </button>
+
+            <button
+              onClick={() => { setIsMenuOpen(false); wakeUpServer(); setIsTimeOffModalOpen(true); }}
+              className="w-full py-3 bg-zinc-900 border border-zinc-800 text-amber-400 font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 cursor-pointer text-xs"
+            >
+              <Ban size={16} /> Cadastrar Folga
+            </button>
+
+            <button
+              onClick={() => { setIsMenuOpen(false); wakeUpServer(); setIsServiceModalOpen(true); }}
+              className="w-full py-3.5 bg-amber-600 text-white font-bold uppercase tracking-wider rounded-xl shadow-lg shadow-amber-950/50 cursor-pointer text-xs flex items-center justify-center gap-2"
+            >
+              <Plus size={16} /> Novo Serviço
+            </button>
+
+            <Link
+              href="/perfil"
+              onClick={() => setIsMenuOpen(false)}
+              className="w-full py-3 bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 text-xs"
+            >
+              <UserIcon size={16} className="text-amber-400" /> Meu Perfil
+            </Link>
+
+            {user && (
+              <button 
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  signOut();
+                }}
+                className="w-full py-3 bg-red-500/10 border border-red-500/20 text-red-400 font-bold uppercase tracking-wider rounded-xl flex items-center justify-center gap-2 cursor-pointer text-xs mt-2"
+              >
+                <LogOut size={16} />
+                Sair da Conta
+              </button>
+            )}
+          </div>
+        )}
+      </nav>
+
+      <main className="max-w-7xl mx-auto px-6 pt-32 pb-16 space-y-8">
         <div>
           <h1 className="text-2xl font-serif font-bold text-white">Gestão de Atendimentos</h1>
           <p className="text-xs text-zinc-400 mt-1">Consulte todos os agendamentos da barbearia e controle o fluxo de clientes.</p>
         </div>
 
-        {/* Cards de Resumo Clicáveis (Ajustado para 4 colunas) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
           <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
@@ -148,39 +288,29 @@ export default function AdminDashboardPage() {
 
           <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
-              <Link href="/clients" className="group">
-                <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Clientes Cadastrados</span>
-              </Link>
+              <span className="text-xs uppercase font-bold tracking-wider">Clientes Cadastrados</span>
               <Users className="w-5 h-5 text-amber-500" />
             </div>
             <p className="text-2xl font-bold text-white">{totalClientsCount}</p>
           </div>
 
-          <Link 
-            href="/services"
-            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2 block group"
-          >
+          <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Serviços Ativos</span>
+              <span className="text-xs uppercase font-bold tracking-wider">Serviços Ativos</span>
               <Scissors className="w-5 h-5 text-amber-500" />
             </div>
             <p className="text-2xl font-bold text-white">{activeServicesCount}</p>
-          </Link>
+          </div>
 
-          {/* Novo card de Horários de Trabalho */}
-          <Link 
-            href="/workload"
-            className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2 block group"
-          >
+          <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-2">
             <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs uppercase font-bold tracking-wider group-hover:text-amber-400 transition-colors">Horários / Expediente</span>
+              <span className="text-xs uppercase font-bold tracking-wider">Expediente</span>
               <Clock className="w-5 h-5 text-amber-500" />
             </div>
-            <p className="text-2xl font-bold text-white">Gerir</p>
-          </Link>
+            <p className="text-2xl font-bold text-white">Ativo</p>
+          </div>
         </div>
 
-        {/* Tabela de Agendamentos */}
         <div className="p-6 rounded-2xl bg-[#121215] border border-zinc-800 space-y-4">
           <h3 className="text-xs font-bold uppercase tracking-widest text-amber-500">Próximos Cortes e Atendimentos</h3>
           
@@ -272,7 +402,6 @@ export default function AdminDashboardPage() {
         </div>
       </main>
 
-      {/* MODAL DE NOVO SERVIÇO */}
       {isServiceModalOpen && (
         <NewServiceModal 
           isOpen={isServiceModalOpen}
@@ -284,7 +413,6 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {/* MODAL DE CADASTRAR FOLGA / BLOQUEIO */}
       {isTimeOffModalOpen && user?.id && (
         <NewTimeOff 
           barberId={user.id}
@@ -294,7 +422,6 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {/* MODAL DE CADASTRAR HORÁRIO DE TRABALHO */}
       {isWorkLoadModalOpen && user?.id && (
         <NewWorkLoadModal 
           isOpen={isWorkLoadModalOpen}
@@ -304,7 +431,6 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {/* MODAL: HISTÓRICO DO CLIENTE CLICADO */}
       {selectedClientHistory && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#121215] border border-zinc-800 rounded-3xl p-6 w-full max-w-lg space-y-6 shadow-2xl relative animate-in fade-in zoom-in duration-200">
