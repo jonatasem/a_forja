@@ -1,5 +1,5 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
-import { ListWorkLoadByBarberService } from "../../services/WorkLoader/ListWorkLoadByBarberService.js";
+import { ListWorkLoadByBarberService } from "../../services/WorkLoader/ListWorkLoadByBarberService.js"; 
 
 export class ListWorkLoadByBarberController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
