@@ -92,8 +92,7 @@ export default function HistoricoPage() {
 
                 return (
                   <div key={app.id} className="relative group">
-                    {/* Marcador da linha do tempo */}
-                    <div className={`absolute -left-[31px] top-1 w-4 h-4 rounded-full border-2 bg-[#070708] flex items-center justify-center ${
+                    <div className={`absolute -left-7.75 top-1 w-4 h-4 rounded-full border-2 bg-[#070708] flex items-center justify-center ${
                       isCanceled ? "border-red-500 text-red-500" : isPending ? "border-amber-500 text-amber-500" : "border-emerald-500 text-emerald-500"
                     }`}>
                       <div className={`w-1.5 h-1.5 rounded-full ${isCanceled ? "bg-red-500" : isPending ? "bg-amber-500" : "bg-emerald-500"}`} />

@@ -126,8 +126,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
       <div className="w-full max-w-lg rounded-3xl bg-[#121215] border border-amber-500/20 shadow-2xl text-white flex flex-col max-h-[85vh] overflow-hidden">
-        
-        {/* CABEÇALHO */}
+       
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-6 py-5">
           <h2 className="text-xl font-serif font-bold tracking-wide text-zinc-100">
             Novo Agendamento
@@ -141,7 +140,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
           </button>
         </div>
 
-        {/* TELA DE SUCESSO */}
         {success ? (
           <div className="p-8 text-center space-y-5 my-auto flex flex-col items-center justify-center">
             <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl flex items-center justify-center text-2xl font-bold shadow-lg shadow-emerald-950/20">
@@ -171,7 +169,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             )}
 
-            {/* SELEÇÃO DE SERVIÇOS */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <label className="text-xs font-semibold uppercase text-amber-500/90 tracking-wider">
@@ -219,7 +216,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             </div>
 
-            {/* CARROSSEL DE DATAS */}
             <div>
               <label className="block text-xs font-semibold uppercase text-amber-500/90 tracking-wider mb-3">
                 2. Escolha a Data
@@ -260,7 +256,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               )}
             </div>
 
-            {/* SELEÇÃO DE HORÁRIO */}
             {date && selectedServiceIds.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold uppercase text-amber-500/90 tracking-wider mb-3">
@@ -298,7 +293,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             )}
 
-            {/* RODAPÉ E AÇÕES */}
             <div className="border-t border-zinc-800/80 pt-5 mt-6 flex items-center justify-between">
               <div>
                 <p className="text-[11px] text-zinc-400 uppercase tracking-wider">Duração total</p>
