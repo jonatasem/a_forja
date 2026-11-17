@@ -56,6 +56,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
   const { services = [] } = useServices();
   const servicesList = services as ServiceItem[];
 
+  // Desestruturando o 'date' diretamente do useWorkLoad
   const { date, hours = [], loading: loadingHours, handleSearch } = useWorkLoad(
     FIXED_BARBER_ID,
     selectedServiceIds
@@ -117,7 +118,6 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
         onSuccess();
       }
     } else {
-      // Se der erro (ex: horário já ocupado), limpa a seleção do horário e atualiza a lista da tela
       setSelectedTime("");
       await handleSearch(date);
     }
@@ -158,7 +158,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
             <button
               type="button"
               onClick={handleClose}
-              className="mt-2 px-8 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-amber-950/40 cursor-pointer"
+              className="mt-2 px-8 py-3 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-lg shadow-amber-950/40 cursor-pointer"
             >
               Concluir
             </button>
@@ -240,7 +240,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                           setSelectedTime("");
                           handleSearch(item.isoDate);
                         }}
-                        className={`flex flex-col items-center justify-center min-w-[64px] py-3 px-2 rounded-xl border text-xs transition-all cursor-pointer ${
+                        className={`flex flex-col items-center justify-center min-w-16 py-3 px-2 rounded-xl border text-xs transition-all cursor-pointer ${
                           isSelected
                             ? "bg-amber-500 border-amber-400 text-zinc-950 font-bold shadow-lg shadow-amber-500/20"
                             : "bg-[#09090b] border-zinc-800 text-zinc-300 hover:border-amber-500/40"
@@ -316,7 +316,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                 <button
                   type="submit"
                   disabled={loading || !selectedTime || selectedServiceIds.length === 0}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="px-6 py-3 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                 >
                   {loading ? "Agendando..." : "Confirmar"}
                 </button>
