@@ -8,6 +8,7 @@ export const forgotPasswordSchema = z.object({
 
 export class ForgotPasswordController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
+    // Validate incoming request payload against schema
     const result = forgotPasswordSchema.safeParse(request.body);
 
     if (!result.success) {
@@ -23,8 +24,9 @@ export class ForgotPasswordController {
 
       return reply.status(200).send(response);
     } catch (err) {
+      // Forward domain error message when available
       return reply.status(400).send({
-        error : "Erro ao solicitar recuperação de senha.",
+        error: err instanceof Error ? err.message : "Erro ao solicitar recuperação de senha.",
       });
     }
   }

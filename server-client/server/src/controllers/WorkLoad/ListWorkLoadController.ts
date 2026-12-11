@@ -2,13 +2,21 @@ import type { FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { ListWorkLoadService } from "../../services/WorkLoader/ListWorkLoadService.js";
 
-// Schema de validação dos parâmetros de query (Query Parameters)
+// Validate query parameters for barber availability lookup
 export const listWorkLoadSchema = z.object({
   barberId: z.string().min(1, { message: "O ID do barbeiro é obrigatório." }),
-  // Preprocessa a entrada: transforma strings separadas por vírgula em array ou mantém array
+  // Normalize comma-separated string or array into a clean non-empty string array
   serviceIds: z
     .preprocess((val) => {
-      if (typeof val === "string") return val.split(",").map((s) => s.trim());
+      if (typeof val === "string") {
+        return val
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      if (Array.isArray(val)) {
+        return val.map((item) => String(item).trim()).filter(Boolean);
+      }
       return val;
     }, z.array(z.string().min(1)))
     .refine((arr) => arr.length > 0, {
@@ -20,9 +28,7 @@ export const listWorkLoadSchema = z.object({
 });
 
 export class ListWorkLoadController {
-  /**
-   * Controller responsável por receber as buscas por horários disponíveis de um barbeiro em um dia.
-   */
+  // Handle requests searching for available appointment slots for a barber on a given day
   async handle(request: FastifyRequest, reply: FastifyReply) {
     const result = listWorkLoadSchema.safeParse(request.query);
 

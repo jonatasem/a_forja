@@ -1,5 +1,6 @@
 import { prisma } from "../../prisma/index.js";
 import { SendWhatsAppMessageService } from "../WhatsApp/SendWhatsAppMessageService.js";
+import { dateTimeHelper } from "../../utils/dateTime.js";
 
 export interface CreateAppointmentProps {
   clientId: string;
@@ -8,59 +9,45 @@ export interface CreateAppointmentProps {
   date: string | Date;
 }
 
-function timeToMinutes(time: string): number {
-  const [hours = 0, minutes = 0] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
-
 export class CreateAppointmentService {
   async execute({ clientId, barberId, serviceIds, date }: CreateAppointmentProps) {
-    let year: number, month: number, day: number, hours: number, minutes: number;
+    // Parse incoming date preserving literal wall-clock date and time in UTC
+    const {
+      year,
+      monthIndex,
+      day,
+      hours,
+      minutes,
+      dateUtc: appointmentDate,
+    } = dateTimeHelper.parseWallClockDate(date);
 
-    if (typeof date === "string") {
-      const cleanDate = date.replace("Z", "");
-      const [datePart, timePart = "00:00"] = cleanDate.split(/[T ]/);
-      const [y, m, d] = (datePart ?? "").split("-").map(Number);
-      const [h, min] = (timePart ?? "").split(":");
-
-      year = y ?? 0;
-      month = (m ?? 1) - 1; 
-      day = d ?? 1;
-      hours = Number(h) ?? 0;
-      minutes = Number(min) ?? 0;
-    } else {
-      year = date.getUTCFullYear();
-      month = date.getUTCMonth();
-      day = date.getUTCDate();
-      hours = date.getUTCHours();
-      minutes = date.getUTCMinutes();
-    }
-
-    const appointmentDate = new Date(Date.UTC(year, month, day, hours, minutes, 0, 0));
-
-    if (isNaN(appointmentDate.getTime())) {
+    if (Number.isNaN(appointmentDate.getTime())) {
       throw new Error("Data ou horário fornecido é inválido.");
     }
 
-    const now = new Date();
-    const adjustedNowMs = now.getTime() - 3 * 60 * 60 * 1000;
-
-    if (appointmentDate.getTime() < adjustedNowMs - 5 * 60 * 1000) {
+    // Compare against current São Paulo time shifted to UTC wall-clock with a 5-minute grace buffer
+    const spNowWallClock = dateTimeHelper.getNowInSaoPauloWallClock();
+    if (appointmentDate.getTime() < spNowWallClock.getTime() - 5 * 60 * 1000) {
       throw new Error("Não é possível criar agendamentos em datas ou horários passados.");
     }
 
     const client = await prisma.user.findUnique({ where: { id: clientId } });
     if (!client) throw new Error("Cliente não encontrado.");
 
-    // BUSCA O BARBEIRO DIRETAMENTE PELO ID
+    // Fetch barber directly by ID and verify BARBER role
     const barber = await prisma.user.findUnique({ where: { id: barberId } });
-    
-    console.log("🔍 [DEBUG] Barbeiro encontrado no banco:", barber ? {
-      id: barber.id,
-      name: barber.name,
-      role: barber.role,
-      phone: barber.phone
-    } : "NENHUM BARBEIRO ENCONTRADO COM ESSE ID!");
+
+    console.log(
+      "🔍 [DEBUG] Barbeiro encontrado no banco:",
+      barber
+        ? {
+            id: barber.id,
+            name: barber.name,
+            role: barber.role,
+            phone: barber.phone,
+          }
+        : "NENHUM BARBEIRO ENCONTRADO COM ESSE ID!"
+    );
 
     if (!barber || barber.role !== "BARBER") throw new Error("Barbeiro não encontrado.");
 
@@ -77,7 +64,7 @@ export class CreateAppointmentService {
 
     const totalDuration = services.reduce((acc, s) => acc + s.duration, 0);
     const dayOfWeek = appointmentDate.getUTCDay();
-    
+
     const appStartMinutes = hours * 60 + minutes;
     const appEndMinutes = appStartMinutes + totalDuration;
 
@@ -89,10 +76,14 @@ export class CreateAppointmentService {
       throw new Error("O barbeiro não atende neste dia da semana.");
     }
 
-    const workStartMinutes = timeToMinutes(workingHour.startTime);
-    const workEndMinutes = timeToMinutes(workingHour.endTime);
-    const breakStartMinutes = workingHour.breakStart ? timeToMinutes(workingHour.breakStart) : null;
-    const breakEndMinutes = workingHour.breakEnd ? timeToMinutes(workingHour.breakEnd) : null;
+    const workStartMinutes = dateTimeHelper.timeToMinutes(workingHour.startTime);
+    const workEndMinutes = dateTimeHelper.timeToMinutes(workingHour.endTime);
+    const breakStartMinutes = workingHour.breakStart
+      ? dateTimeHelper.timeToMinutes(workingHour.breakStart)
+      : null;
+    const breakEndMinutes = workingHour.breakEnd
+      ? dateTimeHelper.timeToMinutes(workingHour.breakEnd)
+      : null;
 
     if (appStartMinutes < workStartMinutes || appEndMinutes > workEndMinutes) {
       throw new Error("O tempo total do serviço ultrapassa o horário de expediente.");
@@ -104,8 +95,8 @@ export class CreateAppointmentService {
       }
     }
 
-    const startOfDay = new Date(Date.UTC(year, month, day, 0, 0, 0, 0));
-    const endOfDay = new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
+    const startOfDay = new Date(Date.UTC(year, monthIndex, day, 0, 0, 0, 0));
+    const endOfDay = new Date(Date.UTC(year, monthIndex, day, 23, 59, 59, 999));
 
     const existingAppointments = await prisma.appointment.findMany({
       where: {
@@ -125,8 +116,7 @@ export class CreateAppointmentService {
     });
 
     const hasAppointmentConflict = existingAppointments.some((app) => {
-      const appDate = new Date(app.date);
-      const start = appDate.getUTCHours() * 60 + appDate.getUTCMinutes();
+      const start = dateTimeHelper.toMinutesFromUtcDate(new Date(app.date));
       const existingDuration = app.services.reduce((acc, s) => acc + s.duration, 0);
       const end = start + existingDuration;
       return appStartMinutes < end && appEndMinutes > start;
@@ -149,7 +139,7 @@ export class CreateAppointmentService {
       throw new Error("Horário indisponível devido a um bloqueio na agenda do barbeiro.");
     }
 
-    // 1. Cria o agendamento no banco de dados
+    // 1. Create appointment record in database
     const appointment = await prisma.appointment.create({
       data: {
         clientId,
@@ -167,7 +157,7 @@ export class CreateAppointmentService {
 
     console.log("🔍 [DEBUG] Agendamento criado com sucesso no banco. ID:", appointment.id);
 
-    // 2. Dispara a notificação via WhatsApp
+    // 2. Send WhatsApp notification when barber phone and Evolution API credentials are available
     console.log("🔍 [DEBUG] Verificando se o barbeiro tem telefone:", barber.phone);
 
     if (barber.phone) {
@@ -178,7 +168,7 @@ export class CreateAppointmentService {
       console.log("🔍 [DEBUG] Variáveis Evolution API carregadas:", {
         baseUrl: baseUrl || "NÃO CONFIGURADA",
         instanceName: instanceName || "NÃO CONFIGURADA",
-        apiKey: apiKey ? "CONFIGURADA (oculta)" : "NÃO CONFIGURADA"
+        apiKey: apiKey ? "CONFIGURADA (oculta)" : "NÃO CONFIGURADA",
       });
 
       if (baseUrl && instanceName && apiKey) {
@@ -205,12 +195,17 @@ export class CreateAppointmentService {
             apiKey,
           });
 
-          console.log(`✅ [WHATSAPP] Mensagem enviada com sucesso para o barbeiro no número: ${barber.phone}`);
-        } catch (err: any) {
-          console.error("❌ [WHATSAPP ERROR] Falha detalhada ao enviar mensagem:", err.message || err);
+          console.log(
+            `✅ [WHATSAPP] Mensagem enviada com sucesso para o barbeiro no número: ${barber.phone}`
+          );
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          console.error("❌ [WHATSAPP ERROR] Falha detalhada ao enviar mensagem:", errorMessage);
         }
       } else {
-        console.error("❌ [WHATSAPP] Alguma variável de ambiente da Evolution API está faltando no .env do servidor!");
+        console.error(
+          "❌ [WHATSAPP] Alguma variável de ambiente da Evolution API está faltando no .env do servidor!"
+        );
       }
     } else {
       console.warn("⚠️ [WHATSAPP] O campo 'phone' do barbeiro está vazio ou nulo no banco de dados.");

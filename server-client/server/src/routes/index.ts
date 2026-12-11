@@ -25,7 +25,7 @@ import { GetUsersController } from "../controllers/User/GetUsersController.js";
 import { SendWhatsAppMessageController } from "../controllers/WhatsApp/SendWhatsAppMessageController.js";
 
 export async function routes(fastify: FastifyInstance) {
-  // POST /api/auth/register - Cadastro de novos clientes.
+  // POST /api/auth/register - Register new clients
   fastify.post(
     "/api/auth/register",
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -34,7 +34,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // POST /api/auth/check - Verifica se o número do cliente existe antes do login
+  // POST /api/auth/check - Check if client phone number exists before login
   fastify.post(
     "/api/auth/check",
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -43,7 +43,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // POST /api/auth/login - Login do usuário (retorna um token JWT ou cria uma sessão).
+  // POST /api/auth/login - User login (returns a JWT token or creates a session)
   fastify.post(
     "/api/auth/login",
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -52,7 +52,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Solicitar recuperação de senha (envia e-mail/gera token)
+  // Request password recovery (sends email/generates token)
   fastify.post(
     "/api/auth/forgot-password",
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -61,7 +61,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Redefinir senha com token
+  // Reset password using token
   fastify.post(
     "/api/auth/reset-password",
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -70,9 +70,9 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // A PARTIR DAQUI, PRECISA ESTAR LOGADO, MAS TODOS NÍVEIS TEM ACESSO.
+  // FROM THIS POINT ON, AUTHENTICATION IS REQUIRED, ALL ROLES HAVE ACCESS
 
-  // GET /api/services - Lista todos os serviços disponíveis (ex: Corte, Barba, Combo)
+  // GET /api/services - List all available services (e.g., Haircut, Beard, Combo)
   fastify.get(
     "/api/services",
     { onRequest: [authenticate] },
@@ -82,7 +82,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // GET /api/barbers - Lista os barbeiros da barbearia (com foto, bio e especialidades).
+  // GET /api/barbers - List barbershop barbers (with photo, bio, and specialties)
   fastify.get(
     "/api/barbers",
     { onRequest: [authenticate] },
@@ -92,7 +92,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Cria um novo agendamento
+  // Create a new appointment
   fastify.post(
     "/api/appointments",
     { onRequest: [authenticate] },
@@ -102,7 +102,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // GET /api/users/me - Retorna os dados do perfil do usuário logado
+  // GET /api/users/me - Return profile data of the authenticated user
   fastify.get(
     "/api/users/me",
     { onRequest: [authenticate] },
@@ -112,7 +112,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // GET /api/availability - Consulta horários livres (geralmente recebe parâmetros como date, barberId e serviceId)
+  // GET /api/availability - Query available time slots (usually receives date, barberId, and serviceId)
   fastify.get(
     "/api/availability",
     { onRequest: [authenticate] },
@@ -122,7 +122,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Rota para atualizar avatar (Cliente ou Barbeiro)
+  // Route to update avatar (Client or Barber)
   fastify.patch(
     "/api/users/avatar",
     { onRequest: [authenticate] },
@@ -132,9 +132,9 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // PROTEGIDAS PARA NIVEL BARBEIRO / ADMIN
+  // PROTECTED FOR BARBER / ADMIN LEVEL
 
-  // GET /api/admin/users - Retorna os dados dos clientes
+  // GET /api/admin/users - Return client data
   fastify.get(
     "/api/admin/users",
     { onRequest: [authenticate] },
@@ -144,7 +144,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // POST /api/admin/services - Cadastra um novo serviço no sistema.
+  // POST /api/admin/services - Register a new service in the system
   fastify.post(
     "/api/admin/services",
     { onRequest: [authenticate] },
@@ -154,7 +154,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // CADASTRA horário de trabalho (POST)
+  // Register working hours (POST)
   fastify.post(
     "/api/barbers/work-loads",
     { onRequest: [authenticate] },
@@ -164,7 +164,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // LISTA os horários de trabalho do barbeiro (GET) 
+  // List barber working hours (GET)
   fastify.get(
     "/api/barbers/work-loads",
     { onRequest: [authenticate] },
@@ -174,7 +174,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // GET /api/appointments - Lista todos os agendamentos da barbearia
+  // GET /api/appointments - List all barbershop appointments
   fastify.get(
     "/api/appointments",
     { onRequest: [authenticate] },
@@ -184,7 +184,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Bloqueio de agenda (Folgas / Exceções)
+  // Schedule block (Time off / Exceptions)
   fastify.post(
     "/api/barbers/time-offs",
     { onRequest: [authenticate] },
@@ -194,7 +194,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // PATCH /api/admin/appointments/status - Atualiza o status de um agendamento
+  // PATCH /api/admin/appointments/status - Update appointment status
   fastify.patch(
     "/api/admin/appointments/status",
     { onRequest: [authenticate] },
@@ -204,7 +204,7 @@ export async function routes(fastify: FastifyInstance) {
     }
   );
 
-  // Rota para testar o envio de WhatsApp isoladamente
+  // Route to test sending WhatsApp messages in isolation
   fastify.post(
     "/api/send/whatsapp",
     async (request: FastifyRequest, reply: FastifyReply) => {

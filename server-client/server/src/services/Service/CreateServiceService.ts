@@ -1,23 +1,17 @@
 import { prisma } from "../../prisma/index.js";
-import { isManagement } from "../../config/roles.js";
 
 interface CreateServiceProps {
   name: string;
   description: string;
   price: number;
   duration: number;
-  userRole: string;
 }
 
 export class CreateServiceService {
-  async execute({ name, description, price, duration, userRole }: CreateServiceProps) {
-    if (!isManagement(userRole)) {
-      throw new Error("Apenas barbeiros ou gestores têm permissão para criar serviços.");
-    }
-
+  async execute({ name, description, price, duration }: CreateServiceProps) {
     const cleanName = name.trim();
 
-    // Busca insensível a maiúsculas/minúsculas compatível com MongoDB
+    // Case-insensitive lookup compatible with MongoDB to prevent duplicate service names
     const serviceExists = await prisma.service.findFirst({
       where: {
         name: {
@@ -31,10 +25,11 @@ export class CreateServiceService {
       throw new Error("Já existe um serviço cadastrado com este nome.");
     }
 
+    // Persist new service record in the database
     const service = await prisma.service.create({
       data: {
         name: cleanName,
-        description,
+        description: description.trim(),
         price,
         duration,
       },

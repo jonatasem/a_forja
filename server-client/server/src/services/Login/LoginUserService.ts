@@ -9,7 +9,7 @@ interface LoginServiceProps {
 
 export class LoginUserService {
   async execute({ phone, password }: LoginServiceProps) {
-    // Busca o usuário pelo telefone no banco de dados
+    // Find user by phone number in the database
     const user = await prisma.user.findUnique({
       where: {
         phone,
@@ -20,7 +20,7 @@ export class LoginUserService {
       throw new Error("Telefone não encontrado.");
     }
 
-    // Compara a senha informada com o hash salvo no banco via bcryptjs
+    // Compare submitted password against the stored bcrypt hash
     const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
@@ -33,7 +33,7 @@ export class LoginUserService {
       throw new Error("Chave secreta do JWT não foi definida.");
     }
 
-    // Gera o token JWT assinado com a chave secreta
+    // Generate a signed JWT token with user claims and expiration
     const token = jwt.sign(
       {
         name: user.name,

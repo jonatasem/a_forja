@@ -1,8 +1,9 @@
 import { prisma } from "../../prisma/index.js";
 
-// Lista os serviços ativos
+// Fetch all active services ordered alphabetically by name
 export class ListServiceService {
   async execute() {
+    // Query only active services from the database
     const result = await prisma.service.findMany({
       where: {
         active: true,

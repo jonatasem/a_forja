@@ -9,6 +9,7 @@ export const resetPasswordSchema = z.object({
 
 export class ResetPasswordController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
+    // Validate request body against Zod schema
     const result = resetPasswordSchema.safeParse(request.body);
 
     if (!result.success) {
@@ -24,8 +25,9 @@ export class ResetPasswordController {
 
       return reply.status(200).send(response);
     } catch (err) {
+      // Forward domain error message when available
       return reply.status(400).send({
-        error : "Erro ao redefinir a senha.",
+        error: err instanceof Error ? err.message : "Erro ao redefinir a senha.",
       });
     }
   }
