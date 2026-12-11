@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useCreateUser } from "@/hooks/useUser";
 import Image from "next/image";
 import Link from "next/link";
 import logoImg from "@/assets/logo.png";
 
+// Registration page allowing new clients to create an account
 export default function RegisterPage() {
   const router = useRouter();
   const { handleCreateUser, loading, error: hookError } = useCreateUser();
@@ -15,30 +16,29 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  
+
   const [successMessage, setSuccessMessage] = useState("");
   const [localError, setLocalError] = useState("");
-  const [hasWokenUp, setHasWokenUp] = useState(false);
 
-  const wakeUpServer = () => {
-    if (hasWokenUp) return;
-    setHasWokenUp(true);
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const apiUrlExists = process.env.NEXT_PUBLIC_API_URL;
-
-    if(!apiUrlExists){
-      throw new Error("Informe a URL do backend");
+  useEffect(() => {
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
     };
+  }, []);
 
-    const apiUrl = apiUrlExists;
-    
-    fetch(apiUrl, { method: 'GET', mode: 'no-cors' }).catch(() => {});
-  };
-
-  const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLocalError("");
     setSuccessMessage("");
+
+    if (password.length < 6) {
+      setLocalError("A senha deve ter no mínimo 6 caracteres.");
+      return;
+    }
 
     const response = await handleCreateUser({
       name: name.trim(),
@@ -48,8 +48,10 @@ export default function RegisterPage() {
     });
 
     if (response) {
-      setSuccessMessage("Conta criada com sucesso! Redirecionando para o login...");
-      setTimeout(() => {
+      setSuccessMessage(
+        "Conta criada com sucesso! Redirecionando para o login..."
+      );
+      redirectTimeoutRef.current = setTimeout(() => {
         router.push("/login");
       }, 2000);
     }
@@ -59,19 +61,24 @@ export default function RegisterPage() {
 
   return (
     <main className="relative flex min-h-screen items-center justify-center bg-[#09090b] p-4 sm:p-6 overflow-hidden">
-      
       <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-amber-600/10 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-amber-700/10 blur-3xl pointer-events-none" />
 
       <div className="relative w-full max-w-4xl rounded-3xl bg-[#121215] border border-amber-500/25 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2 backdrop-blur-md">
-        
         <div className="hidden md:flex flex-col justify-between p-10 bg-linear-to-br from-[#18181c] to-[#0d0d0f] border-r border-amber-500/10 relative overflow-hidden">
           <div className="absolute inset-0 bg-amber-500/5 blur-2xl pointer-events-none" />
-          
+
           <div className="relative z-10 my-auto text-center flex flex-col items-center">
-            <Image src={logoImg} width={180} height={60} className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105" alt="Logo A Forja" />
+            <Image
+              src={logoImg}
+              width={180}
+              height={60}
+              className="w-auto h-auto object-contain drop-shadow-[0_4px_25px_rgba(217,119,6,0.3)] mb-6 transition-transform hover:scale-105"
+              alt="Logo A Forja"
+            />
             <p className="text-zinc-400 text-sm max-w-xs leading-relaxed font-light">
-              Crie a sua conta agora para agendar cortes e barbas com rapidez e precisão na Corvelloni • A Forja.
+              Crie a sua conta agora para agendar cortes e barbas com rapidez e
+              precisão na Corvelloni • A Forja.
             </p>
           </div>
 
@@ -83,9 +90,14 @@ export default function RegisterPage() {
         </div>
 
         <div className="w-full max-w-105 mx-auto p-5 sm:p-10 flex flex-col justify-center">
-          
           <div className="md:hidden mb-6 flex flex-col items-center text-center">
-            <Image src={logoImg} width={140} height={50} className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]" alt="Logo A Forja" />
+            <Image
+              src={logoImg}
+              width={140}
+              height={50}
+              className="w-auto h-auto object-contain drop-shadow-[0_4px_20px_rgba(217,119,6,0.2)]"
+              alt="Logo A Forja"
+            />
           </div>
 
           <div className="mb-6">
@@ -93,7 +105,7 @@ export default function RegisterPage() {
               Criar Conta
             </h1>
             <p className="text-xs text-zinc-400 mt-1">
-              Preencha os seus dados para se registar no sistema
+              Preencha os seus dados para se cadastrar no sistema
             </p>
           </div>
 
@@ -110,7 +122,6 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={onSubmit} className="space-y-4">
-            
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-amber-500/90 mb-1.5">
                 Nome Completo
@@ -120,10 +131,7 @@ export default function RegisterPage() {
                 required
                 placeholder="Insira o seu nome"
                 value={name}
-                onChange={(e) => {
-                  wakeUpServer();
-                  setName(e.target.value);
-                }}
+                onChange={(e) => setName(e.target.value)}
                 disabled={loading}
                 className="w-full rounded-xl bg-[#09090b] border border-zinc-800 px-4 py-3 text-sm text-white placeholder-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all shadow-inner disabled:opacity-50"
               />
@@ -187,7 +195,10 @@ export default function RegisterPage() {
           <div className="mt-6 text-center">
             <p className="text-xs text-zinc-400">
               Já tem uma conta?{" "}
-              <Link href="/login" className="text-amber-400 font-semibold hover:underline">
+              <Link
+                href="/login"
+                className="text-amber-400 font-semibold hover:underline"
+              >
                 Faça login
               </Link>
             </p>
@@ -198,9 +209,7 @@ export default function RegisterPage() {
               Corvelloni • A Forja ©
             </p>
           </div>
-
         </div>
-
       </div>
     </main>
   );

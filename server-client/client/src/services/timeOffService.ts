@@ -1,8 +1,8 @@
 import { api } from "./api";
-import { TimeOff, CreateTimeOffProps } from "@/types/timeOff";
+import type { TimeOff, CreateTimeOffProps } from "@/types/timeOff";
 
 export const timeOffService = {
-  // Cadastra um novo período de folga/ausência para o barbeiro
+  // Create a time-off block for a barber
   async create(payload: CreateTimeOffProps): Promise<TimeOff> {
     const { data } = await api.post<TimeOff>("/api/barbers/time-offs", payload);
     return data;

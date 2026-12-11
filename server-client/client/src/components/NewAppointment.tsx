@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useBarber } from "../hooks/useBarber";
 import { useServices } from "../hooks/useServices";
 import { useWorkLoad } from "@/hooks/useWorkLoad";
@@ -14,11 +14,31 @@ interface NewAppointmentProps {
   barberId?: string;
 }
 
-function generateNextDays(daysCount = 21) {
-  const days = [];
+interface DayOption {
+  isoDate: string;
+  dayNum: string;
+  weekDayLabel: string;
+  monthLabel: string;
+}
+
+function generateNextDays(daysCount = 21): DayOption[] {
+  const days: DayOption[] = [];
   const today = new Date();
   const weekDays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const months = [
+    "jan",
+    "fev",
+    "mar",
+    "abr",
+    "mai",
+    "jun",
+    "jul",
+    "ago",
+    "set",
+    "out",
+    "nov",
+    "dez",
+  ];
 
   for (let i = 0; i < daysCount; i++) {
     const d = new Date(today);
@@ -38,15 +58,18 @@ function generateNextDays(daysCount = 21) {
   return days;
 }
 
-export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppointmentProps) {
+// Modal allowing clients to pick services, date, and available time slots to book an appointment
+export function NewAppointment({
+  isOpen,
+  onClose,
+  onSuccess,
+  barberId,
+}: NewAppointmentProps) {
   const { barbers = [] } = useBarber();
   const barbersList = barbers as unknown as UserSummary[];
 
-  const firstBarber = barbersList[0];
-  const FIXED_BARBER_ID = barberId || firstBarber?.id || "";
-
-  // Obtém o barbeiro selecionado para apresentar o nome na mensagem
-  const selectedBarber = barbersList.find((b) => b.id === FIXED_BARBER_ID);
+  const activeBarberId = barberId || barbersList[0]?.id || "";
+  const selectedBarber = barbersList.find((b) => b.id === activeBarberId);
   const barberName = selectedBarber?.name || "O barbeiro";
 
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
@@ -56,19 +79,37 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
   const { services = [] } = useServices();
   const servicesList = services as ServiceItem[];
 
-  // Desestruturando o 'date' diretamente do useWorkLoad
-  const { date, hours = [], loading: loadingHours, handleSearch } = useWorkLoad(
-    FIXED_BARBER_ID,
-    selectedServiceIds
-  );
+  const {
+    date,
+    hours = [],
+    loading: loadingHours,
+    handleSearch,
+  } = useWorkLoad(activeBarberId, selectedServiceIds);
 
-  const { createAppointment, loading, error, success, resetState } = useAppointments();
+  const { createAppointment, loading, error, success, resetState } =
+    useAppointments();
 
   useEffect(() => {
-    if (date && selectedServiceIds.length > 0 && FIXED_BARBER_ID) {
+    if (date && selectedServiceIds.length > 0 && activeBarberId) {
       handleSearch(date);
     }
-  }, [selectedServiceIds, date, FIXED_BARBER_ID, handleSearch]);
+  }, [selectedServiceIds, date, activeBarberId, handleSearch]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        resetState();
+        setSelectedServiceIds([]);
+        setSelectedTime("");
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose, resetState]);
 
   if (!isOpen) return null;
 
@@ -95,45 +136,58 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
     0
   );
 
-  async function handleSubmit(e: React.FormEvent) {
+  const totalPrice = selectedServicesList.reduce(
+    (acc, s) => acc + Number(s.price || 0),
+    0
+  );
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (!FIXED_BARBER_ID || selectedServiceIds.length === 0 || !date || !selectedTime) {
+    if (
+      !activeBarberId ||
+      selectedServiceIds.length === 0 ||
+      !date ||
+      !selectedTime
+    ) {
       return;
     }
-    
+
     const fullDateTime = `${date}T${selectedTime}:00`;
 
     const isSuccess = await createAppointment({
-      barberId: FIXED_BARBER_ID,
+      barberId: activeBarberId,
       serviceIds: selectedServiceIds,
       date: fullDateTime,
     });
 
-    if (isSuccess) {
-      setSelectedTime("");
-      await handleSearch(date);
+    setSelectedTime("");
+    await handleSearch(date);
 
-      if (onSuccess) {
-        onSuccess();
-      }
-    } else {
-      setSelectedTime("");
-      await handleSearch(date);
+    if (isSuccess && onSuccess) {
+      onSuccess();
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-appointment-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4"
+    >
       <div className="w-full max-w-lg rounded-3xl bg-[#121215] border border-amber-500/20 shadow-2xl text-white flex flex-col max-h-[85vh] overflow-hidden">
-       
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-6 py-5">
-          <h2 className="text-xl font-serif font-bold tracking-wide text-zinc-100">
+          <h2
+            id="new-appointment-title"
+            className="text-xl font-serif font-bold tracking-wide text-zinc-100"
+          >
             Novo Agendamento
           </h2>
-          <button 
+          <button
             type="button"
-            onClick={handleClose} 
+            onClick={handleClose}
+            aria-label="Fechar modal"
             className="flex items-center justify-center w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:border-amber-500/40 transition-all cursor-pointer"
           >
             ✕
@@ -162,9 +216,15 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          <form
+            onSubmit={handleSubmit}
+            className="flex-1 overflow-y-auto px-6 py-6 space-y-6"
+          >
             {error && (
-              <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-medium text-center">
+              <div
+                role="alert"
+                className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-medium text-center"
+              >
                 {error}
               </div>
             )}
@@ -185,21 +245,29 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                 {servicesList.map((s) => {
                   const isChecked = selectedServiceIds.includes(s.id);
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={s.id}
                       onClick={() => toggleService(s.id)}
-                      className={`flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
+                      aria-pressed={isChecked}
+                      className={`w-full text-left flex items-center justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
                         isChecked
                           ? "bg-amber-500/10 border-amber-500/60 text-white shadow-lg shadow-amber-950/20"
                           : "bg-[#09090b] border-zinc-800 text-zinc-300 hover:border-zinc-700"
                       }`}
                     >
                       <div>
-                        <p className="text-xs font-bold text-zinc-100">{s.name}</p>
-                        <p className="text-[11px] text-zinc-400 mt-0.5">{s.duration} min</p>
+                        <p className="text-xs font-bold text-zinc-100">
+                          {s.name}
+                        </p>
+                        <p className="text-[11px] text-zinc-400 mt-0.5">
+                          {s.duration} min
+                        </p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-xs font-bold text-amber-400">R$ {s.price}</span>
+                        <span className="text-xs font-bold text-amber-400">
+                          R$ {Number(s.price).toFixed(2)}
+                        </span>
                         <div
                           className={`w-5 h-5 rounded-lg border flex items-center justify-center transition-all ${
                             isChecked
@@ -210,7 +278,7 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                           {isChecked && "✓"}
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -222,7 +290,8 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </label>
               {selectedServiceIds.length === 0 ? (
                 <p className="text-xs text-zinc-500 italic bg-[#09090b] border border-zinc-800 p-3.5 rounded-xl text-center">
-                  Selecione ao menos um serviço para visualizar os dias disponíveis.
+                  Selecione ao menos um serviço para visualizar os dias
+                  disponíveis.
                 </p>
               ) : (
                 <div className="flex gap-2.5 overflow-x-auto pb-2">
@@ -242,11 +311,25 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                             : "bg-[#09090b] border-zinc-800 text-zinc-300 hover:border-amber-500/40"
                         }`}
                       >
-                        <span className={`text-[10px] uppercase ${isSelected ? "text-zinc-950 font-semibold" : "text-zinc-400"}`}>
+                        <span
+                          className={`text-[10px] uppercase ${
+                            isSelected
+                              ? "text-zinc-950 font-semibold"
+                              : "text-zinc-400"
+                          }`}
+                        >
                           {item.weekDayLabel}
                         </span>
-                        <span className="text-base font-extrabold my-0.5">{item.dayNum}</span>
-                        <span className={`text-[9px] uppercase ${isSelected ? "text-zinc-900 font-semibold" : "text-zinc-500"}`}>
+                        <span className="text-base font-extrabold my-0.5">
+                          {item.dayNum}
+                        </span>
+                        <span
+                          className={`text-[9px] uppercase ${
+                            isSelected
+                              ? "text-zinc-900 font-semibold"
+                              : "text-zinc-500"
+                          }`}
+                        >
                           {item.monthLabel}
                         </span>
                       </button>
@@ -263,7 +346,9 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                 </label>
                 {loadingHours ? (
                   <div className="flex items-center justify-center py-6">
-                    <p className="text-xs text-amber-400 animate-pulse font-medium">Buscando horários disponíveis...</p>
+                    <p className="text-xs text-amber-400 animate-pulse font-medium">
+                      Buscando horários disponíveis...
+                    </p>
                   </div>
                 ) : hours.length === 0 ? (
                   <p className="text-xs text-zinc-400 bg-[#09090b] border border-zinc-800 p-3.5 rounded-xl text-center">
@@ -293,10 +378,24 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
               </div>
             )}
 
-            <div className="border-t border-zinc-800/80 pt-5 mt-6 flex items-center justify-between">
-              <div>
-                <p className="text-[11px] text-zinc-400 uppercase tracking-wider">Duração total</p>
-                <p className="text-sm font-bold text-white">{totalDuration} min</p>
+            <div className="border-t border-zinc-800/80 pt-5 mt-6 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <div>
+                  <p className="text-[11px] text-zinc-400 uppercase tracking-wider">
+                    Duração total
+                  </p>
+                  <p className="text-sm font-bold text-white">
+                    {totalDuration} min
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-zinc-400 uppercase tracking-wider">
+                    Total
+                  </p>
+                  <p className="text-sm font-bold text-amber-400">
+                    R$ {totalPrice.toFixed(2)}
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center gap-3">
@@ -309,7 +408,9 @@ export function NewAppointment({ isOpen, onClose, onSuccess, barberId }: NewAppo
                 </button>
                 <button
                   type="submit"
-                  disabled={loading || !selectedTime || selectedServiceIds.length === 0}
+                  disabled={
+                    loading || !selectedTime || selectedServiceIds.length === 0
+                  }
                   className="px-6 py-3 rounded-xl bg-linear-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-amber-950/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
                 >
                   {loading ? "Agendando..." : "Confirmar"}

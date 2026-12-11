@@ -4,19 +4,19 @@ import { useContext, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 
-// Hook base para aceder ao contexto de autenticação
+// Base hook to access authentication state and actions
 export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
 
-  if (!context) {
-    throw new Error("useAuth precisa de ser usado dentro de um AuthProvider");
+  if (!context || !context.signIn) {
+    throw new Error("useAuth precisa ser usado dentro de um AuthProvider");
   }
 
   return context;
 };
 
-// Hook para proteger rotas exclusivas de Barbeiro/Admin (/dashboard/admin)
-export function useRequireAdmin() {
+// Guard hook for routes restricted to BARBER users
+export function useRequireBarber() {
   const { user, isAuthenticated, loading, signOut } = useAuth();
   const router = useRouter();
 
@@ -24,8 +24,8 @@ export function useRequireAdmin() {
     if (!loading) {
       if (!isAuthenticated) {
         router.replace("/login");
-      } else if (user?.role !== "BARBER" && user?.role !== "ADMIN") {
-        // Se for cliente comum tentando entrar no painel admin, joga para o client
+      } else if (user?.role !== "BARBER") {
+        // Non-barber users are redirected to the client area
         router.replace("/client");
       }
     }
@@ -39,7 +39,7 @@ export function useRequireAdmin() {
   };
 }
 
-// Hook para proteger rotas exclusivas de Clientes (/dashboard/client)
+// Guard hook for routes restricted to client users
 export function useRequireClient() {
   const { user, isAuthenticated, loading, signOut } = useAuth();
   const router = useRouter();
@@ -48,8 +48,8 @@ export function useRequireClient() {
     if (!loading) {
       if (!isAuthenticated) {
         router.replace("/login");
-      } else if (user?.role === "BARBER" || user?.role === "ADMIN") {
-        // Se for barbeiro/admin tentando entrar no painel do cliente, joga para o admin
+      } else if (user?.role === "BARBER") {
+        // Barber users are redirected to the barber management area
         router.replace("/admin");
       }
     }

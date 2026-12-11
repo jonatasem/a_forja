@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useState } from "react";
+import React, { createContext, useEffect, useState } from "react";
 import { api } from "@/services/api";
 
 export interface UserProps {
@@ -9,6 +9,19 @@ export interface UserProps {
   name: string;
   phone: string;
   email?: string;
+  avatar?: string | null;
+  status?: string;
+}
+
+interface LoginApiResponse {
+  token?: string;
+  user?: UserProps;
+  id?: string;
+  role?: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  avatar?: string | null;
   status?: string;
 }
 
@@ -27,24 +40,27 @@ export const AuthContext = createContext({} as AuthContextType);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [user, setUser] = useState<UserProps | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [user, setUser] = useState<UserProps | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Hydrate user session from localStorage after mount to stay consistent with SSR
+  useEffect(() => {
     const storedToken = localStorage.getItem("@aforja:token");
     const storedUser = localStorage.getItem("@aforja:user");
 
     if (storedToken && storedUser) {
       try {
-        return JSON.parse(storedUser) as UserProps;
+        const parsedUser = JSON.parse(storedUser) as UserProps;
+        setUser(parsedUser);
       } catch {
         localStorage.removeItem("@aforja:token");
         localStorage.removeItem("@aforja:user");
-        return null;
+        setUser(null);
       }
     }
-    return null;
-  });
 
-  const [loading] = useState(false);
+    setLoading(false);
+  }, []);
 
   const updateUser = (data: Partial<UserProps>) => {
     setUser((prevUser) => {
@@ -71,17 +87,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const signIn = async (phone: string, password: string): Promise<UserProps> => {
-    const response = await api.post("/api/auth/login", { phone, password });
-    
+    const response = await api.post<LoginApiResponse>("/api/auth/login", {
+      phone,
+      password,
+    });
+
     const token = response.data.token;
-    const userData: UserProps = response.data.user || {
-      id: response.data.id,
-      name: response.data.name,
-      role: response.data.role,
-      phone: response.data.phone,
-      email: response.data.email,
-      avatar: response.data.avatar,
-      status: response.data.status
+    const rawUser = response.data.user ?? response.data;
+
+    if (!token || !rawUser.id || !rawUser.name || !rawUser.phone) {
+      throw new Error("Resposta de autenticação inválida do servidor.");
+    }
+
+    const userData: UserProps = {
+      id: rawUser.id,
+      role: rawUser.role ?? "CLIENT",
+      name: rawUser.name,
+      phone: rawUser.phone,
+      email: rawUser.email,
+      avatar: rawUser.avatar,
+      status: rawUser.status,
     };
 
     localStorage.setItem("@aforja:token", token);

@@ -14,20 +14,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "A forja",
+  title: "A Forja",
   description: "Barbearia Corvelloni",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body>
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+      <body className="min-h-full bg-slate-950 text-slate-50">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

@@ -1,19 +1,19 @@
 import { api } from "./api";
-import { 
-  ForgotPasswordRequest, 
-  ForgotPasswordResponse, 
-  ResetPasswordRequest, 
-  ResetPasswordResponse 
-} from "@/types/auth"; 
+import type {
+  ForgotPasswordRequest,
+  ForgotPasswordResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
+} from "@/types/auth";
 
 export const resetPasswordService = {
-  // Solicita o envio das instruções/token para recuperação de senha
+  // Request password reset instructions or token by email
   async forgotPassword(data: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
     const response = await api.post<ForgotPasswordResponse>("/api/auth/forgot-password", data);
     return response.data;
   },
 
-  // Redefine a senha utilizando o token recebido
+  // Reset account password using the received reset token
   async resetPassword(data: ResetPasswordRequest): Promise<ResetPasswordResponse> {
     const response = await api.post<ResetPasswordResponse>("/api/auth/reset-password", data);
     return response.data;

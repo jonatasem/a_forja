@@ -1,88 +1,95 @@
-import { useState } from 'react';
-import { AxiosError } from 'axios';
-import {
-} from '../services/resetPasswordService';
-import { ForgotPasswordRequest, ResetPasswordRequest } from '@/types/auth';
+'use client';
+
+import { useState, useCallback } from 'react';
+import axios from 'axios';
 import { resetPasswordService } from '../services/resetPasswordService';
+import type { ForgotPasswordRequest, ResetPasswordRequest } from '@/types/auth';
 
 interface BackendErrorResponse {
   error?: string;
   message?: string;
 }
 
+function getResetErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError<BackendErrorResponse>(err)) {
+    return err.response?.data?.error ?? err.response?.data?.message ?? fallback;
+  }
+
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
+  }
+
+  return fallback;
+}
+
+// Custom hook managing the two-step password recovery and reset flow
 export function useResetPassword() {
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Armazena o token vindo da API
+  // Stores reset token when returned by the API
   const [token, setToken] = useState<string>('');
 
-  /**
-   * Etapa 1: Enviar e-mail para solicitar a recuperação
-   */
-  const handleForgotPassword = async (data: ForgotPasswordRequest) => {
-    setLoading(true);
-    setError(null);
-    setSuccessMessage(null);
+  // Step 1: request password reset instructions/token
+  const handleForgotPassword = useCallback(
+    async (data: ForgotPasswordRequest): Promise<boolean> => {
+      setLoading(true);
+      setError(null);
+      setSuccessMessage(null);
 
-    try {
-      const response = await resetPasswordService.forgotPassword(data);
-      setSuccessMessage(response.message);
+      try {
+        const response = await resetPasswordService.forgotPassword(data);
+        setSuccessMessage(response.message);
 
-      if (response.token) {
-        setToken(response.token);
+        if (response.token) {
+          setToken(response.token);
+        }
+
+        setStep('reset');
+        return true;
+      } catch (err: unknown) {
+        setError(
+          getResetErrorMessage(err, 'Erro ao solicitar recuperação de senha.')
+        );
+        return false;
+      } finally {
+        setLoading(false);
       }
+    },
+    []
+  );
 
-      // Avança para a etapa de redefinição
-      setStep('reset');
-    } catch (err) {
-      const apiError = err as AxiosError<BackendErrorResponse>;
-      const errorMessage =
-        apiError.response?.data?.error ||
-        apiError.response?.data?.message ||
-        'Erro ao solicitar recuperação de senha.';
+  // Step 2: submit reset token and new password
+  const handleResetPassword = useCallback(
+    async (data: ResetPasswordRequest): Promise<boolean> => {
+      setLoading(true);
+      setError(null);
+      setSuccessMessage(null);
 
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        const response = await resetPasswordService.resetPassword(data);
+        setSuccessMessage(response.message);
+        return true;
+      } catch (err: unknown) {
+        setError(getResetErrorMessage(err, 'Erro ao redefinir a senha.'));
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
 
-  /**
-   * Etapa 2: Redefinir a senha informando o token e a nova senha
-   */
-  const handleResetPassword = async (data: ResetPasswordRequest) => {
-    setLoading(true);
-    setError(null);
-    setSuccessMessage(null);
-
-    try {
-      const response = await resetPasswordService.resetPassword(data);
-      setSuccessMessage(response.message);
-      return true;
-    } catch (err) {
-      const apiError = err as AxiosError<BackendErrorResponse>;
-      const errorMessage =
-        apiError.response?.data?.error ||
-        apiError.response?.data?.message ||
-        'Erro ao redefinir a senha.';
-
-      setError(errorMessage);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetState = () => {
+  // Reset hook state back to initial request step
+  const resetState = useCallback(() => {
     setStep('request');
     setError(null);
     setSuccessMessage(null);
     setToken('');
     setLoading(false);
-  };
+  }, []);
 
   return {
     step,
