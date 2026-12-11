@@ -4,8 +4,7 @@ import { type CreateUserProps } from "../../controllers/User/CreateUserControlle
 
 export class CreateUserService {
   async execute({ name, phone, email, password }: CreateUserProps) {
-    
-    // Verifica se já existe um usuário com este telefone
+    // Check if a user with this phone number already exists
     const phoneExists = await prisma.user.findFirst({
       where: { phone },
     });
@@ -14,7 +13,7 @@ export class CreateUserService {
       throw new Error("Este número de telefone já está cadastrado.");
     }
 
-    // Verifica se já existe um usuário com este e-mail
+    // Check if a user with this email already exists
     const emailExists = await prisma.user.findFirst({
       where: { email },
     });
@@ -23,10 +22,10 @@ export class CreateUserService {
       throw new Error("Este e-mail já está cadastrado.");
     }
 
-    // Criptografa a senha
+    // Hash the password
     const passwordCrypted = await bcrypt.hash(password, 10);
 
-    // O Prisma atribui 'CLIENT' automaticamente através do @default(CLIENT)
+    // Prisma assigns 'CLIENT' automatically via @default(CLIENT)
     const user = await prisma.user.create({
       data: {
         name,

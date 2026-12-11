@@ -1,5 +1,6 @@
 import { prisma } from "../../prisma/index.js";
-import { SendWhatsAppMessageService } from "../WhatsApp/SendWhatsAppMessageService.js"; // <-- Importa o serviço do WhatsApp
+import { SendWhatsAppMessageService } from "../WhatsApp/SendWhatsAppMessageService.js";
+import { isManagement } from "../../config/roles.js";
 
 export interface UpdateAppointmentStatusDTO {
   appointmentId: string;
@@ -15,7 +16,7 @@ export class UpdateAppointmentStatusService {
     userId,
     userRole,
   }: UpdateAppointmentStatusDTO) {
-    // Procura o agendamento no banco de dados
+    // Fetch appointment by ID
     const appointment = await prisma.appointment.findUnique({
       where: { id: appointmentId },
     });
@@ -24,12 +25,12 @@ export class UpdateAppointmentStatusService {
       throw new Error("Agendamento não encontrado.");
     }
 
-    // Garante permissão: apenas o barbeiro designado ou um administrador pode alterar o estado
-    if (userRole !== "ADMIN" && appointment.barberId !== userId) {
+    // Ensure caller has management role and owns the appointment as assigned barber
+    if (!isManagement(userRole) || appointment.barberId !== userId) {
       throw new Error("Você não tem permissão para alterar o status deste agendamento.");
     }
 
-    // Atualiza e retorna o registo com as relações populadas (trazendo client e barber com phone)
+    // Update status and include related client, barber, and services data
     const updatedAppointment = await prisma.appointment.update({
       where: { id: appointmentId },
       data: { status },
@@ -40,10 +41,7 @@ export class UpdateAppointmentStatusService {
       },
     });
 
-    // =========================================================================
-    // DISPARO DA NOTIFICAÇÃO VIA WHATSAPP PARA O CLIENTE
-    // =========================================================================
-    // Disparamos apenas se o status alterado for CONFIRMED ou CANCELED e o cliente tiver telefone
+    // Send WhatsApp notification to client when status changes to CONFIRMED or CANCELED
     if ((status === "CONFIRMED" || status === "CANCELED") && updatedAppointment.client?.phone) {
       const baseUrl = process.env.EVOLUTION_API_URL;
       const instanceName = process.env.EVOLUTION_INSTANCE_NAME;
@@ -53,7 +51,7 @@ export class UpdateAppointmentStatusService {
         try {
           const whatsappService = new SendWhatsAppMessageService();
 
-          // Formata a data do agendamento para o padrão brasileiro
+          // Format stored appointment date and time in UTC matching persisted wall-clock values
           const appDate = new Date(updatedAppointment.date);
           const formattedDate = appDate.toLocaleDateString("pt-BR", {
             timeZone: "UTC",
@@ -67,7 +65,6 @@ export class UpdateAppointmentStatusService {
             minute: "2-digit",
           });
 
-          // Define a mensagem com base no novo status
           let message = "";
           if (status === "CONFIRMED") {
             message = `🎉 *Agendamento Confirmado!*\n\nOlá, *${updatedAppointment.client.name}*!\nO seu horário com *${updatedAppointment.barber?.name}* para o dia *${formattedDate} às ${formattedTime}* foi *confirmado* com sucesso!\n\nTe esperamos na barbearia! 💈`;
@@ -75,7 +72,6 @@ export class UpdateAppointmentStatusService {
             message = `❌ *Agendamento Cancelado*\n\nOlá, *${updatedAppointment.client.name}*!\nInformamos que o seu agendamento com *${updatedAppointment.barber?.name}* para o dia *${formattedDate} às ${formattedTime}* foi *cancelado*.\n\nSe tiver dúvidas, entre em contato conosco.`;
           }
 
-          // Envia a mensagem para o número do cliente
           await whatsappService.execute({
             phone: updatedAppointment.client.phone,
             message,
@@ -84,9 +80,12 @@ export class UpdateAppointmentStatusService {
             apiKey,
           });
 
-          console.log(`[WHATSAPP CLIENTE] Mensagem de status (${status}) enviada com sucesso para: ${updatedAppointment.client.phone}`);
-        } catch (err: any) {
-          console.error("[WHATSAPP ERROR] Falha ao enviar notificação para o cliente:", err.message || err);
+          console.log(
+            `[WHATSAPP CLIENTE] Mensagem de status (${status}) enviada com sucesso para: ${updatedAppointment.client.phone}`
+          );
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          console.error("[WHATSAPP ERROR] Falha ao enviar notificação para o cliente:", errorMessage);
         }
       } else {
         console.error("[WHATSAPP] Variáveis de ambiente da Evolution API não configuradas.");

@@ -2,15 +2,23 @@ import type { FastifyRequest, FastifyReply } from "fastify";
 import { z } from "zod";
 import { SendWhatsAppMessageService } from "../../services/WhatsApp/SendWhatsAppMessageService.js";
 
-// Validação dos dados de entrada com Zod
+// Validate request payload with Zod and sanitize phone number
 export const sendWhatsAppSchema = z.object({
-  phone: z.string().min(10, { message: "O número de telefone é obrigatório e deve ser válido." }),
+  phone: z
+    .string()
+    .transform((val) => val.replace(/\D/g, ""))
+    .refine((val) => val.length >= 12 && val.length <= 13, {
+      message: "O número de telefone deve conter o DDI (55), DDD e o número.",
+    })
+    .refine((val) => val.startsWith("55"), {
+      message: "O número deve iniciar com o DDI do Brasil (55).",
+    }),
   message: z.string().min(1, { message: "A mensagem não pode estar vazia." }),
 });
 
 export class SendWhatsAppMessageController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
-    // Valida o corpo da requisição
+    // Validate incoming request body against schema
     const result = sendWhatsAppSchema.safeParse(request.body);
 
     if (!result.success) {
@@ -23,29 +31,26 @@ export class SendWhatsAppMessageController {
 
     const { phone, message } = result.data;
 
-    // Verificação das variáveis de ambiente no Controller
-    const baseUrlExists = process.env.EVOLUTION_API_URL;
-    if (!baseUrlExists) {
+    // Validate required Evolution API environment variables
+    const baseUrl = process.env.EVOLUTION_API_URL;
+    if (!baseUrl) {
       return reply.status(500).send({ error: "Informe a baseUrl da Evolution API." });
     }
-    const baseUrl = baseUrlExists;
 
-    const instanceNameExists = process.env.EVOLUTION_INSTANCE_NAME;
-    if (!instanceNameExists) {
+    const instanceName = process.env.EVOLUTION_INSTANCE_NAME;
+    if (!instanceName) {
       return reply.status(500).send({ error: "Informe o nome da instância da Evolution API." });
     }
-    const instanceName = instanceNameExists;
 
-    const apiKeyExists = process.env.EVOLUTION_API_KEY;
-    if (!apiKeyExists) {
+    const apiKey = process.env.EVOLUTION_API_KEY;
+    if (!apiKey) {
       return reply.status(500).send({ error: "Informe a API Key da Evolution API." });
     }
-    const apiKey = apiKeyExists;
 
     try {
       const sendWhatsAppMessageService = new SendWhatsAppMessageService();
 
-      // Executa o disparo repassando as credenciais validadas para o service
+      // Dispatch message using validated credentials
       await sendWhatsAppMessageService.execute({
         phone,
         message,

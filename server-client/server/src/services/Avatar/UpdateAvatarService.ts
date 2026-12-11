@@ -1,5 +1,6 @@
 import { prisma } from "../../prisma/index.js";
 import { cloudinary } from "../../lib/cloudinary.js";
+import type { UploadApiResponse } from "cloudinary";
 import streamifier from "streamifier";
 
 interface UpdateAvatarProps {
@@ -10,22 +11,25 @@ interface UpdateAvatarProps {
 
 export class UpdateAvatarService {
   async execute({ userId, fileBuffer }: UpdateAvatarProps) {
-    // Verifica se o usuário existe
+    // Verify user exists before uploading avatar
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new Error("Usuário não encontrado.");
     }
 
-    // Faz o upload para o Cloudinary usando Stream
-    const uploadToCloudinary = (): Promise<any> => {
+    // Upload buffer to Cloudinary via stream and standardize to a 400x400 square
+    const uploadToCloudinary = (): Promise<UploadApiResponse> => {
       return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           {
             folder: "a-forja/avatars",
-            transformation: [{ width: 400, height: 400, crop: "fill" }], // padroniza a foto quadrada
+            transformation: [{ width: 400, height: 400, crop: "fill" }],
           },
           (error, result) => {
             if (error) return reject(error);
+            if (!result) {
+              return reject(new Error("Falha ao obter resposta do upload no Cloudinary."));
+            }
             resolve(result);
           }
         );
@@ -36,7 +40,7 @@ export class UpdateAvatarService {
 
     const uploadResult = await uploadToCloudinary();
 
-    // Atualiza o avatar no banco de dados (Prisma / MongoDB)
+    // Persist the secure Cloudinary URL on the user profile
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: {

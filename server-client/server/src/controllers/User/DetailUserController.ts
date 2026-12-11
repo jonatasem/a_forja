@@ -3,6 +3,7 @@ import { DetailUserService } from "../../services/User/DetailUserService.js";
 
 export class DetailUserController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
+    // Extract authenticated user ID from the JWT payload attached by middleware
     const userId = request.user?.sub;
 
     if (!userId) {

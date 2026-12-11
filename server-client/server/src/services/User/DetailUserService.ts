@@ -2,6 +2,7 @@ import { prisma } from "../../prisma/index.js";
 
 export class DetailUserService {
   async execute(userId: string) {
+    // Query user profile fields without exposing sensitive data like password
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {

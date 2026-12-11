@@ -8,12 +8,15 @@ export interface SendWhatsAppMessageProps {
 
 export class SendWhatsAppMessageService {
   async execute({ phone, message, baseUrl, instanceName, apiKey }: SendWhatsAppMessageProps): Promise<void> {
-    // Consome a Evolution API para disparo do WhatsApp utilizando os dados validados
-    const response = await fetch(`${baseUrl}/message/sendText/${instanceName}`, {
+    // Normalize base URL to avoid duplicate slashes when building the endpoint
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
+
+    // Send text message through Evolution API
+    const response = await fetch(`${normalizedBaseUrl}/message/sendText/${instanceName}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": apiKey,
+        apikey: apiKey,
       },
       body: JSON.stringify({
         number: phone,

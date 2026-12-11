@@ -19,28 +19,28 @@ enum Status {
 
 model User {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  role      Role     @default(CLIENT) // padrao cliente
-  status    Status   @default(ACTIVE) // padrao ativo
+  role      Role     @default(CLIENT) // Default client role
+  status    Status   @default(ACTIVE) // Default active status
   name      String
-  phone     String   @unique // único
-  email     String   @unique // único
+  phone     String   @unique // Unique
+  email     String   @unique // Unique
   password  String
   avatar    String?
-  
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   passwordResets     PasswordReset[]
   clientAppointments Appointment[]    @relation("ClientAppointments")
   barberAppointments Appointment[]    @relation("BarberAppointments")
-  workLoad       WorkLoad[]
-  TimeOffs     TimeOff[]
+  workLoad           WorkLoad[]
+  TimeOffs           TimeOff[]
 }
 
 model TimeOff {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   barberId  String   @db.ObjectId
-  // (Exclusao em cascata)
+  // Cascade delete when barber is removed
   barber    User     @relation(fields: [barberId], references: [id], onDelete: Cascade)
   startTime DateTime
   endTime   DateTime
@@ -51,32 +51,32 @@ model TimeOff {
 }
 
 model PasswordReset {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  token     String   @unique
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  token  String @unique
 
-  userId    String   @db.ObjectId
-  // Ao deletar usuario, ele apaga o seu historico de PassswordReset (Exclusao em cascata)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String @db.ObjectId
+  // Cascade delete password reset history when user is deleted
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
 
-// // Modelo de Carga Horaria
-model WorkLoad  {
-  id         String   @id @default(auto()) @map("_id") @db.ObjectId
-  barberId   String   @db.ObjectId
-  // (Exclusao em cascata)
-  barber     User     @relation(fields: [barberId], references: [id], onDelete: Cascade)
+// Workload model
+model WorkLoad {
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  barberId   String  @db.ObjectId
+  // Cascade delete when barber is removed
+  barber     User    @relation(fields: [barberId], references: [id], onDelete: Cascade)
 
-  dayOfWeek  Int      // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+  dayOfWeek  Int     // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
 
-  startTime  String   // Formato "08:00"
-  endTime    String   // Formato "18:00"
-  breakStart String?  // Formato "12:00"
-  breakEnd   String?  // Formato "13:00"
+  startTime  String  // Format "08:00"
+  endTime    String  // Format "18:00"
+  breakStart String? // Format "12:00"
+  breakEnd   String? // Format "13:00"
 
-  active     Boolean  @default(true)
+  active     Boolean @default(true)
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -84,45 +84,45 @@ model WorkLoad  {
   @@unique([barberId, dayOfWeek])
 }
 
-// Modelo de serviços
+// Services model
 model Service {
   id          String        @id @default(auto()) @map("_id") @db.ObjectId
   name        String
   description String
   price       Float
-  duration    Int           // Duração em minutos
+  duration    Int           // Duration in minutes
   active      Boolean       @default(true)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
-  
+
   appointmentIds String[]      @db.ObjectId
   appointments   Appointment[] @relation(fields: [appointmentIds], references: [id])
 }
 
-// Modelo de Agendamentos
+// Appointments model
 model Appointment {
-  id        String            @id @default(auto()) @map("_id") @db.ObjectId
-  date      DateTime
-  status    AppointmentStatus @default(PENDING)
+  id     String            @id @default(auto()) @map("_id") @db.ObjectId
+  date   DateTime
+  status AppointmentStatus @default(PENDING)
 
-  clientId  String            @db.ObjectId
-  client    User              @relation("ClientAppointments", fields: [clientId], references: [id])
-  
-  barberId  String            @db.ObjectId
-  barber    User              @relation("BarberAppointments", fields: [barberId], references: [id])
-  
-  serviceIds String[]         @db.ObjectId
-  services   Service[]        @relation(fields: [serviceIds], references: [id])
+  clientId String @db.ObjectId
+  client   User   @relation("ClientAppointments", fields: [clientId], references: [id])
 
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  barberId String @db.ObjectId
+  barber   User   @relation("BarberAppointments", fields: [barberId], references: [id])
+
+  serviceIds String[]  @db.ObjectId
+  services   Service[] @relation(fields: [serviceIds], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([barberId, date])
   @@index([clientId, status])
   @@index([status, date])
 }
 
-// Status dos Agendamentos
+// Appointment status enum
 enum AppointmentStatus {
   PENDING
   CONFIRMED

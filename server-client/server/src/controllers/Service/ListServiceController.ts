@@ -3,9 +3,10 @@ import { ListServiceService } from "../../services/Service/ListServiceService.js
 
 export class ListServiceController {
   async handle(request: FastifyRequest, reply: FastifyReply) {
-    const user = request.user?.role;
+    // Extract role from the authenticated token payload
+    const userRole = request.user?.role;
 
-    if (!user) {
+    if (!userRole) {
       return reply
         .status(401)
         .send({ error: "Sessão inválida ou usuário não autenticado." });

@@ -1,5 +1,4 @@
 import { prisma } from "../../prisma/index.js";
-import { isManagement } from "../../config/roles.js";
 
 export interface CreateWorkLoadProps {
   barberId: string;
@@ -8,7 +7,6 @@ export interface CreateWorkLoadProps {
   endTime: string;
   breakStart?: string | null;
   breakEnd?: string | null;
-  userRole: string;
 }
 
 export class CreateWorkLoadService {
@@ -19,12 +17,8 @@ export class CreateWorkLoadService {
     endTime,
     breakStart,
     breakEnd,
-    userRole,
   }: CreateWorkLoadProps) {
-    if (!isManagement(userRole)) {
-      throw new Error("Apenas administradores ou barbeiros podem cadastrar horários.");
-    }
-
+    // Verify barber exists in database
     const barberExists = await prisma.user.findUnique({
       where: { id: barberId },
     });
@@ -33,7 +27,7 @@ export class CreateWorkLoadService {
       throw new Error("Barbeiro não encontrado.");
     }
 
-    // Verifica se JÁ EXISTE horário cadastrado para este dia da semana
+    // Check if a work schedule already exists for this barber on the given day of week
     const workLoadExists = await prisma.workLoad.findUnique({
       where: {
         barberId_dayOfWeek: {
@@ -47,7 +41,7 @@ export class CreateWorkLoadService {
       throw new Error("Já existe um horário cadastrado para este dia da semana. Use a opção de atualizar.");
     }
 
-    // Cria o registro de horário convertendo undefined para null
+    // Create work schedule record converting undefined break bounds to null
     const workLoadService = await prisma.workLoad.create({
       data: {
         barberId,

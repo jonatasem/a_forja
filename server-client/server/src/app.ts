@@ -17,21 +17,21 @@ export async function buildApp() {
     throw new Error("Informe a URL_DEVELOP do frontend.");
   }
 
-  // Configura o CORS
+  // Configure CORS
   await app.register(cors, {
     origin: urlDevelop,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   });
 
-  // Registre o fastify-multipart (com limite de tamanho)
+  // Register fastify-multipart (with size limit)
   await app.register(fastifyMultipart, {
     limits: {
       fileSize: 5 * 1024 * 1024, // 5 Megabytes
     },
   });
 
-  // Registra as rotas
+  // Register routes
   await app.register(routes);
 
   return app;

@@ -1,9 +1,12 @@
+import type { AppointmentStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../prisma/index.js";
+import { isManagement } from "../../config/roles.js";
+import { dateTimeHelper } from "../../utils/dateTime.js";
 
 export interface ListAppointmentServiceProps {
   userId: string;
   userRole?: string | undefined;
-  status?: "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELED" | undefined;
+  status?: AppointmentStatus | undefined;
   date?: string | undefined;
   barberId?: string | undefined;
   clientId?: string | undefined;
@@ -18,14 +21,13 @@ export class ListAppointmentService {
     barberId,
     clientId,
   }: ListAppointmentServiceProps) {
-    const where: any = {};
+    const where: Prisma.AppointmentWhereInput = {};
 
-    // BARBER e ADMIN têm acesso total para filtrar por qualquer barbeiro ou cliente
-    if (userRole === "BARBER" || userRole === "ADMIN") {
+    // Management roles (such as BARBER) can filter across barbers or clients; regular users see only their own appointments
+    if (isManagement(userRole)) {
       if (barberId) where.barberId = barberId;
       if (clientId) where.clientId = clientId;
     } else {
-      // Cliente comum enxerga unicamente os seus próprios agendamentos
       where.clientId = userId;
     }
 
@@ -34,16 +36,13 @@ export class ListAppointmentService {
     }
 
     if (date) {
-      const parsedDate = new Date(date);
-      if (isNaN(parsedDate.getTime())) {
+      const { year, monthIndex, day, dateUtc } = dateTimeHelper.parseWallClockDate(date);
+      if (Number.isNaN(dateUtc.getTime())) {
         throw new Error("Formato de data inválido.");
       }
 
-      const startOfDay = new Date(parsedDate);
-      startOfDay.setUTCHours(0, 0, 0, 0);
-
-      const endOfDay = new Date(parsedDate);
-      endOfDay.setUTCHours(23, 59, 59, 999);
+      const startOfDay = new Date(Date.UTC(year, monthIndex, day, 0, 0, 0, 0));
+      const endOfDay = new Date(Date.UTC(year, monthIndex, day, 23, 59, 59, 999));
 
       where.date = {
         gte: startOfDay,
