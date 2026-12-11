@@ -1,3 +1,5 @@
+export type UserRole = "CLIENT" | "BARBER";
+
 export interface CreateUserRequest {
   name: string;
   phone: string;
@@ -10,7 +12,8 @@ export interface UserResponse {
   name: string;
   phone: string;
   email: string;
-  role: string;
-  avatar?: string;
+  role: UserRole | string;
+  avatar?: string | null;
   createdAt: string;
+  updatedAt?: string;
 }

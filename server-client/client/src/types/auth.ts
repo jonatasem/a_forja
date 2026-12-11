@@ -1,16 +1,20 @@
-export interface LoginCredentialsProps {
+export type UserRole = "CLIENT" | "BARBER";
+
+export interface LoginCredentials {
   phone: string;
   password: string;
 }
 
-export interface LoginResponseProps {
-  user: {
-    id: string;
-    name: string;
-    phone: string;
-    email: string;
-    role: string;
-  };
+export interface AuthUser {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  role: UserRole | string;
+}
+
+export interface LoginResponse {
+  user: AuthUser;
   token: string;
 }
 

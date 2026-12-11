@@ -1,19 +1,34 @@
 import { useState, useEffect, useCallback } from "react";
+import axios from "axios";
 import { barberService } from "../services/barberService";
-import { Barber } from "@/types/barber";
+import type { Barber } from "@/types/barber";
 
-/**
- * Hook customizado para gerenciar a listagem e os estados dos barbeiros.
- */
+interface ApiErrorResponse {
+  error?: string;
+  message?: string;
+}
+
+function getBarberErrorMessage(err: unknown): string {
+  const fallback = "Não foi possível carregar a lista de barbeiros.";
+
+  if (axios.isAxiosError<ApiErrorResponse>(err)) {
+    return err.response?.data?.error ?? err.response?.data?.message ?? fallback;
+  }
+
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
+  }
+
+  return fallback;
+}
+
+// Custom hook to load and manage active barbers state
 export function useBarber() {
   const [barbers, setBarbers] = useState<Barber[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * Função para permitir recarregamento manual (refetch) na interface,
-   * envolvida por useCallback para evitar recriações de função em memória.
-   */
+  // Manual refetch handler memoized for safe use in effects and event handlers
   const fetchBarbers = useCallback(async () => {
     try {
       setLoading(true);
@@ -21,35 +36,34 @@ export function useBarber() {
 
       const data = await barberService.getActiveBarbers();
       setBarbers(data);
-    } catch (err) {
+      return data;
+    } catch (err: unknown) {
       console.error("Erro ao carregar barbeiros:", err);
-      setError("Não foi possível carregar a lista de barbeiros.");
+      setError(getBarberErrorMessage(err));
+      return [];
     } finally {
       setLoading(false);
     }
   }, []);
 
-  /**
-   * useEffect executado na montagem do componente.
-   */
+  // Load barbers on mount and guard state updates if component unmounts
   useEffect(() => {
     let isMounted = true;
 
-    async function loadData() {
+    async function loadInitialBarbers() {
       try {
         setLoading(true);
         setError(null);
 
         const data = await barberService.getActiveBarbers();
 
-        // Evita atualizar o estado caso o componente tenha sido desmontado
         if (isMounted) {
           setBarbers(data);
         }
-      } catch (err) {
+      } catch (err: unknown) {
         console.error("Erro ao carregar barbeiros:", err);
         if (isMounted) {
-          setError("Não foi possível carregar a lista de barbeiros.");
+          setError(getBarberErrorMessage(err));
         }
       } finally {
         if (isMounted) {
@@ -58,9 +72,8 @@ export function useBarber() {
       }
     }
 
-    loadData();
+    loadInitialBarbers();
 
-    // Função de limpeza (cleanup) para evitar vazamento de memória e re-renders
     return () => {
       isMounted = false;
     };

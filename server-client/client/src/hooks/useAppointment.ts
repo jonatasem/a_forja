@@ -4,9 +4,14 @@ import {
   appointmentService,
   type Appointment,
   type GetAppointmentsFilters,
-  type CreateAppointmentProps,
+  type CreateAppointmentPayload,
   type UpdateAppointmentStatusPayload,
 } from "../services/appointmentService";
+
+interface ApiErrorResponse {
+  error?: string;
+  message?: string;
+}
 
 export function useAppointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -14,33 +19,31 @@ export function useAppointments() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  /**
-   * Helper para tratar erros do Axios de forma centralizada.
-   */
-  const handleError = (err: unknown, defaultMessage: string) => {
+  // Extract a readable message from Axios or standard Error instances
+  const handleError = useCallback((err: unknown, defaultMessage: string) => {
     let message = defaultMessage;
-    if (axios.isAxiosError(err)) {
+
+    if (axios.isAxiosError<ApiErrorResponse>(err)) {
       message =
-        err.response?.data?.error ||
-        err.response?.data?.message ||
-        message;
+        err.response?.data?.error ??
+        err.response?.data?.message ??
+        defaultMessage;
+    } else if (err instanceof Error && err.message.trim().length > 0) {
+      message = err.message;
     }
+
     setError(message);
     setSuccess(false);
     return message;
-  };
+  }, []);
 
-  /**
-   * Reseta os estados de feedback (erro e sucesso).
-   */
+  // Reset feedback flags before or after actions
   const resetState = useCallback(() => {
     setError(null);
     setSuccess(false);
   }, []);
 
-  /**
-   * Busca os agendamentos no backend.
-   */
+  // Fetch appointments applying optional query filters
   const fetchAppointments = useCallback(
     async (filters?: GetAppointmentsFilters) => {
       try {
@@ -57,14 +60,12 @@ export function useAppointments() {
         setLoading(false);
       }
     },
-    []
+    [handleError]
   );
 
-  /**
-   * Cria um novo agendamento.
-   */
+  // Create a new appointment for one or more services
   const createAppointment = useCallback(
-    async (payload: CreateAppointmentProps): Promise<boolean> => {
+    async (payload: CreateAppointmentPayload): Promise<boolean> => {
       try {
         setLoading(true);
         setError(null);
@@ -81,12 +82,10 @@ export function useAppointments() {
         setLoading(false);
       }
     },
-    []
+    [handleError]
   );
 
-  /**
-   * Atualiza o status de um agendamento.
-   */
+  // Update status and sync the updated record in local state
   const updateAppointmentStatus = useCallback(
     async (payload: UpdateAppointmentStatusPayload): Promise<boolean> => {
       try {
@@ -96,7 +95,6 @@ export function useAppointments() {
 
         const updated = await appointmentService.updateStatus(payload);
 
-        // Atualiza a lista local mantendo o estado sincronizado sem precisar recarregar a API
         setAppointments((prev) =>
           prev.map((item) => (item.id === updated.id ? updated : item))
         );
@@ -110,12 +108,10 @@ export function useAppointments() {
         setLoading(false);
       }
     },
-    []
+    [handleError]
   );
 
-  /**
-   * Cancela um agendamento existente.
-   */
+  // Mark an appointment as CANCELED and update local state
   const cancelAppointment = useCallback(
     async (appointmentId: string): Promise<boolean> => {
       try {
@@ -123,14 +119,14 @@ export function useAppointments() {
         setError(null);
         setSuccess(false);
 
-        // Usando o updateStatus que já existe no seu service
-        await appointmentService.updateStatus({
+        const updated = await appointmentService.updateStatus({
           appointmentId,
           status: "CANCELED",
         });
 
-        // Remove o agendamento cancelado da lista local
-        setAppointments((prev) => prev.filter((item) => item.id !== appointmentId));
+        setAppointments((prev) =>
+          prev.map((item) => (item.id === updated.id ? updated : item))
+        );
 
         setSuccess(true);
         return true;
@@ -141,7 +137,7 @@ export function useAppointments() {
         setLoading(false);
       }
     },
-    []
+    [handleError]
   );
 
   return {

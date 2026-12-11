@@ -15,8 +15,8 @@ export interface UserSummary {
   role: string;
   email: string;
   phone: string;
-  avatar?: string;
-  createdAt: string;
+  avatar?: string | null;
+  createdAt?: string;
 }
 
 export interface Appointment {
@@ -28,6 +28,8 @@ export interface Appointment {
   services: ServiceItem[];
   client: UserSummary;
   barber: UserSummary;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface GetAppointmentsFilters {
@@ -37,7 +39,7 @@ export interface GetAppointmentsFilters {
   clientId?: string;
 }
 
-export interface CreateAppointmentProps {
+export interface CreateAppointmentPayload {
   barberId: string;
   serviceIds: string[];
   date: string;
@@ -45,27 +47,30 @@ export interface CreateAppointmentProps {
 
 export interface UpdateAppointmentStatusPayload {
   appointmentId: string;
-  status: "PENDING" | "CONFIRMED" | "FINISHED" | "CANCELED";
+  status: AppointmentStatus;
 }
 
 export const appointmentService = {
+  // Fetch appointments with optional query filters
   async getAll(filters?: GetAppointmentsFilters): Promise<Appointment[]> {
-    const { data } = await api.get("/api/appointments", {
+    const { data } = await api.get<Appointment[]>("/api/appointments", {
       params: filters,
     });
     return data;
   },
 
-  async create(payload: CreateAppointmentProps): Promise<Appointment> {
-    const { data } = await api.post("/api/appointments", payload);
+  // Create a new appointment for one or more selected services
+  async create(payload: CreateAppointmentPayload): Promise<Appointment> {
+    const { data } = await api.post<Appointment>("/api/appointments", payload);
     return data;
   },
 
+  // Update appointment status (check route path against Fastify registration)
   async updateStatus({
     appointmentId,
     status,
   }: UpdateAppointmentStatusPayload): Promise<Appointment> {
-    const { data } = await api.patch("/api/admin/appointments/status", {
+    const { data } = await api.patch<Appointment>("/api/admin/appointments/status", {
       appointmentId,
       status,
     });

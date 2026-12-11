@@ -10,14 +10,15 @@ export interface Service {
 
 export interface CreateServicePayload {
   name: string;
-  description: string;
+  description?: string;
   price: number;
   duration: number;
 }
 
 export interface UpdateServicePayload {
   name: string;
-  description: string;
+  description?: string;
   price: number;
   duration: number;
+  active?: boolean;
 }

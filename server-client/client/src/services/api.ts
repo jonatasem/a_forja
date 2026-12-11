@@ -1,14 +1,16 @@
 import axios from "axios";
 
-// Garante que a URL da API está configurada no ambiente
 const baseURL = process.env.NEXT_PUBLIC_API_URL;
+
 if (!baseURL) {
   throw new Error("NEXT_PUBLIC_API_URL não definida no .env");
 }
 
 export const api = axios.create({ baseURL });
 
-// Adiciona o token JWT do localStorage nas requisições (client-side)
+const AUTH_PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
+
+// Attach JWT token from localStorage on client-side requests
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("@aforja:token");
@@ -19,19 +21,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Intercepta respostas para tratar sessões expiradas (401)
+// Clear local session and redirect to login on unauthorized (401) responses
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && typeof window !== "undefined") {
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401 && typeof window !== "undefined") {
       localStorage.removeItem("@aforja:token");
       localStorage.removeItem("@aforja:user");
 
-      // Redireciona para o login se já não estiver lá
-      if (!window.location.pathname.startsWith("/login")) {
+      const currentPath = window.location.pathname;
+      const isPublicAuthRoute = AUTH_PUBLIC_PATHS.some((route) => currentPath.startsWith(route));
+
+      if (!isPublicAuthRoute) {
         window.location.href = "/login";
       }
     }
+
     return Promise.reject(error);
   }
-); 
+);

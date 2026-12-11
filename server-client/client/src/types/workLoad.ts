@@ -2,6 +2,7 @@ export interface ListWorkLoadParams {
   barberId: string;
   serviceIds: string[];
   date: string;
+  slotStep?: number;
 }
 
 export interface CreateWorkLoadPayload {
@@ -22,4 +23,6 @@ export interface WorkLoadResponse {
   breakStart?: string | null;
   breakEnd?: string | null;
   active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }

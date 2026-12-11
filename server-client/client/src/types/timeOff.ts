@@ -5,8 +5,10 @@ export interface TimeOff {
   endTime: string;
 }
 
-export interface CreateTimeOffProps {
+export interface CreateTimeOffPayload {
   barberId: string;
   startTime: string;
   endTime: string;
 }
+
+export type CreateTimeOffProps = CreateTimeOffPayload;

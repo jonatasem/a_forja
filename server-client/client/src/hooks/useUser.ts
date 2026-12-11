@@ -1,57 +1,73 @@
-import { useState } from 'react';
-import { AxiosError } from 'axios';
-import {
-  userService
-} from '../services/userService';
+'use client';
 
-import { CreateUserRequest, UserResponse } from '@/types/user';
+import { useState, useCallback } from 'react';
+import axios from 'axios';
+import { userService } from '../services/userService';
+import type { CreateUserRequest, UserResponse } from '@/types/user';
 
-// Tipagem flexível para cobrir os formatos do seu backend Fastify/Zod
+// Flexible error shape covering Fastify/Zod validation and API responses
 interface BackendErrorResponse {
   error?: string;
   message?: string;
   details?: Record<string, string[]>;
 }
 
+function getCreateUserErrorMessage(err: unknown): string {
+  const fallback = 'Erro ao cadastrar usuário.';
+
+  if (axios.isAxiosError<BackendErrorResponse>(err)) {
+    const responseData = err.response?.data;
+    let errorMessage = responseData?.error ?? responseData?.message;
+
+    if (!errorMessage && responseData?.details) {
+      const firstField = Object.keys(responseData.details)[0];
+      if (firstField && responseData.details[firstField]?.[0]) {
+        errorMessage = responseData.details[firstField][0];
+      }
+    }
+
+    return errorMessage ?? fallback;
+  }
+
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
+  }
+
+  return fallback;
+}
+
+// Custom hook to register a new user and manage creation feedback state
 export function useCreateUser() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdUser, setCreatedUser] = useState<UserResponse | null>(null);
 
-  const handleCreateUser = async (data: CreateUserRequest) => {
-    setLoading(true);
-    setError(null);
+  // Submit registration payload to the backend
+  const handleCreateUser = useCallback(
+    async (data: CreateUserRequest): Promise<UserResponse | null> => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const user = await userService.createUser(data);
-      setCreatedUser(user);
-      return user;
-    } catch (err) {
-      const apiError = err as AxiosError<BackendErrorResponse>;
-      const responseData = apiError.response?.data;
-
-      let errorMessage = responseData?.error || responseData?.message;
-
-      if (!errorMessage && responseData?.details) {
-        const firstField = Object.keys(responseData.details)[0];
-        if (firstField && responseData.details[firstField]?.[0]) {
-          errorMessage = responseData.details[firstField][0];
-        }
+      try {
+        const user = await userService.createUser(data);
+        setCreatedUser(user);
+        return user;
+      } catch (err: unknown) {
+        setError(getCreateUserErrorMessage(err));
+        return null;
+      } finally {
+        setLoading(false);
       }
+    },
+    []
+  );
 
-      // Se nenhum campo existir no JSON, cai na mensagem genérica
-      setError(errorMessage || 'Erro ao cadastrar usuário.');
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetState = () => {
+  // Reset hook state back to initial values
+  const resetState = useCallback(() => {
     setLoading(false);
     setError(null);
     setCreatedUser(null);
-  };
+  }, []);
 
   return {
     handleCreateUser,

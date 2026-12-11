@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
+// Custom hook managing the two-step phone verification and login flow
 export function useLogin() {
   const { checkNumberPhone, signIn } = useAuth();
   const router = useRouter();
@@ -16,13 +17,14 @@ export function useLogin() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Pré-carrega as rotas para acelerar a transição
+  // Prefetch destination routes to speed up post-login navigation
   useEffect(() => {
     router.prefetch("/admin");
     router.prefetch("/client");
   }, [router]);
 
-  const handleCheckNumberPhone = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Step 1: check if phone number exists and fetch user/collaborator name
+  const handleCheckNumberPhone = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!numberPhone.trim() || isSubmitting) return;
 
@@ -40,7 +42,8 @@ export function useLogin() {
     }
   };
 
-  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+  // Step 2: authenticate user and redirect based on role
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!password.trim() || isSubmitting) return;
 
@@ -51,7 +54,7 @@ export function useLogin() {
       const loggedUser = await signIn(numberPhone.trim(), password);
       const userRole = loggedUser?.role?.toUpperCase();
 
-      if (userRole === "BARBER" || userRole === "ADMIN") {
+      if (userRole === "BARBER") {
         router.push("/admin");
       } else {
         router.push("/client");
@@ -62,6 +65,7 @@ export function useLogin() {
     }
   };
 
+  // Return to step 1 and clear sensitive/transient step-2 state
   const handleBackToStep1 = () => {
     if (isSubmitting) return;
     setStep(1);
